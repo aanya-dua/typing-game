@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @theme {
+  --font-sans: "Fredoka", ui-sans-serif, system-ui, sans-serif;
+
   --animate-blink: blink 1.2s step-end infinite;
 
   @keyframes blink {

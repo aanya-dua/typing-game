@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { getPassage } from "../api/getPassage";
 import type { Passage as PassageData } from "../types";
 import Passage from "../components/Passage";
@@ -26,7 +27,7 @@ export default function PassagePage() {
             cancelled = true;
         };
     }, []);
-
+ 
     const target = useMemo(() => (passage ? getTarget(passage.segments) : ""), [passage]);
     const isBlank = useMemo(() => (passage ? getBlankFlags(passage.segments) : []), [passage]);
 
@@ -49,7 +50,7 @@ export default function PassagePage() {
     const progress = target.length > 0 ? (typed.length / target.length) * 100 : 0;
 
     return (
-        <main className="flex min-h-screen flex-col items-center justify-center gap-8 px-6 py-8">
+        <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-sky-100 px-6 py-8">
             {/* Progress bar */}
             <div className="fixed inset-x-0 top-0 h-1 bg-gray-200">
                 <div
@@ -58,7 +59,14 @@ export default function PassagePage() {
                 />
             </div>
 
-            <h1 className="text-center text-3xl font-bold">{passage.topic}</h1>
+            <Link
+                to="/questions"
+                className="fixed top-4 right-4 rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+            >
+                Skip to practice questions
+            </Link>
+
+            <h1 className="text-center text-3xl font-bold text-blue-900">{passage.topic}</h1>
 
             {/* The one and only box around the passage */}
             <div

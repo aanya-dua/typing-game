@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 type ResultsScreenProps = {
     accuracy: number; // 0 to 1
     wpm: number;
@@ -17,12 +19,20 @@ export default function ResultsScreen({ accuracy, wpm, onRetry }: ResultsScreenP
                     <p className="text-sm text-gray-500">WPM</p>
                 </div>
             </div>
-            <button
-                onClick={onRetry}
-                className="mt-6 rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-            >
-                Try again
-            </button>
+            <div className="mt-6 flex justify-center gap-3">
+                <button
+                    onClick={onRetry}
+                    className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+                >
+                    Try again
+                </button>
+                <Link
+                    to="/questions"
+                    className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+                >
+                    Go to practice questions
+                </Link>
+            </div>
         </div>
     );
 }
