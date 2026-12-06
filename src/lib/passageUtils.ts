@@ -1,0 +1,1 @@
+//manages passage final target text and blanks

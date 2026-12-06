@@ -1,0 +1,1 @@
+//tracks what's typed, handles keys and backspace

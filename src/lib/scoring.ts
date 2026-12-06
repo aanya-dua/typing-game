@@ -1,0 +1,1 @@
+//handles accuracy and WPM
