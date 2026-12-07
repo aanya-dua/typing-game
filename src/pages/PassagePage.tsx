@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { getPassage } from "../api/getPassage";
 import type { Passage as PassageData } from "../types";
 import Passage from "../components/Passage";
 import ResultsScreen from "./ResultsScreen";
+import Quiz from "../components/Quiz";
 import { getTarget, getBlankFlags } from "../lib/passageUtils";
 import { getAccuracy, getCorrectCount, getWpm } from "../lib/scoring";
 import { useTyping } from "../hooks/useTyping";
@@ -13,6 +13,7 @@ export default function PassagePage() {
     const [error, setError] = useState(false);
     const [focused, setFocused] = useState(false);
     const typingRef = useRef<HTMLDivElement>(null);
+    const resultsRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -37,6 +38,13 @@ export default function PassagePage() {
         if (passage) typingRef.current?.focus();
     }, [passage]);
 
+    useEffect(() => {
+        if (isComplete) {
+            typingRef.current?.blur();
+            resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+    }, [isComplete]);
+
     function handleRetry() {
         reset();
         typingRef.current?.focus();
@@ -50,7 +58,7 @@ export default function PassagePage() {
     const progress = target.length > 0 ? (typed.length / target.length) * 100 : 0;
 
     return (
-        <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-sky-100 px-6 py-8">
+        <main className="flex min-h-screen flex-col items-center justify-start gap-8 bg-sky-100 px-6 pt-16 pb-8">
             {/* Progress bar */}
             <div className="fixed inset-x-0 top-0 h-1 bg-gray-200">
                 <div
@@ -58,13 +66,6 @@ export default function PassagePage() {
                     style={{ width: `${progress}%` }}
                 />
             </div>
-
-            <Link
-                to="/questions"
-                className="fixed top-4 right-4 rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-            >
-                Skip to practice questions
-            </Link>
 
             <h1 className="text-center text-3xl font-bold text-blue-900">{passage.topic}</h1>
 
@@ -85,7 +86,17 @@ export default function PassagePage() {
             )}
 
             {isComplete && (
-                <ResultsScreen accuracy={accuracy} wpm={wpm} onRetry={handleRetry} />
+                <div ref={resultsRef} className="grid w-full max-w-7xl grid-cols-1 items-start gap-8 lg:grid-cols-[20rem_1fr]">
+                    <div className="lg:sticky lg:top-8">
+                        <ResultsScreen accuracy={accuracy} wpm={wpm} onRetry={handleRetry} />
+                    </div>
+                    {passage.questions.length > 0 && (
+                        <Quiz
+                            questions={passage.questions}
+                            onPass={() => console.log("Next passage goes here")}
+                        />
+                    )}
+                </div>
             )}
         </main>
     );
