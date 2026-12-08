@@ -5,6 +5,10 @@ import Character from "../components/Character";
 import { useTyping } from "../hooks/useTyping";
 import { getTarget, getBlankFlags } from "../lib/passageUtils";
 
+// Stored as the selection when the user presses "I don't know". It never matches a choice,
+// so it counts as a wrong answer but no answer button turns red.
+const DONT_KNOW = "__dont_know__";
+
 export default function QuestionsPage() {
     const [index, setIndex] = useState(0);
     const [selected, setSelected] = useState<string | null>(null);
@@ -137,6 +141,15 @@ export default function QuestionsPage() {
                             </button>
                         ))}
                     </div>
+
+                    {selected === null && (
+                        <button
+                            onClick={() => setSelected(DONT_KNOW)}
+                            className="rounded-lg bg-blue-600 px-6 py-3 text-lg text-white hover:bg-blue-700"
+                        >
+                            I don't know
+                        </button>
+                    )}
 
                     {canGoNext && (
                         <button

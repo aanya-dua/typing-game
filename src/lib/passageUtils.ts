@@ -14,11 +14,3 @@ export function getBlankFlags(segments: Segment[]): boolean[] {
         return Array.from(segment.answer, () => true);
     });
 }
-
-import { samplePassage } from "../data/samplePassage";
-
-const target = getTarget(samplePassage.segments);
-const flags = getBlankFlags(samplePassage.segments);
-console.log(target);
-console.log(target.length, flags.length);   // these two numbers must match
-console.log(flags.filter(Boolean).length);  // should be 14+12+14+6 = 46
