@@ -1,12 +1,11 @@
-import { Link } from "react-router-dom";
-
 type ResultsScreenProps = {
     accuracy: number; // 0 to 1
     wpm: number;
     onRetry: () => void;
+    onGoToQuestions: () => void;
 };
 
-export default function ResultsScreen({ accuracy, wpm, onRetry }: ResultsScreenProps) {
+export default function ResultsScreen({ accuracy, wpm, onRetry, onGoToQuestions }: ResultsScreenProps) {
     return (
         <div className="w-full max-w-sm rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
             <div className="flex justify-center gap-12">
@@ -26,12 +25,12 @@ export default function ResultsScreen({ accuracy, wpm, onRetry }: ResultsScreenP
                 >
                     Try again
                 </button>
-                <Link
-                    to="/questions"
+                <button
+                    onClick={onGoToQuestions}
                     className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
                 >
                     Go to practice questions
-                </Link>
+                </button>
             </div>
         </div>
     );

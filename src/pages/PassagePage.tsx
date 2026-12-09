@@ -93,7 +93,7 @@ export default function PassagePage() {
             )}
 
             {isComplete && (
-                <ResultsScreen accuracy={accuracy} wpm={wpm} onRetry={handleRetry} />
+                <ResultsScreen accuracy={accuracy} wpm={wpm} onRetry={handleRetry} onGoToQuestions={goToQuestions} />
             )}
         </main>
     );
