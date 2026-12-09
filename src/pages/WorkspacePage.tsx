@@ -1,4 +1,11 @@
 import { useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import type { PassageRequest } from "../api/getPassage";
+const PASSAGE_MAX_WORDS = 3000;
+const INSTRUCTIONS_MAX_WORDS = 150;
+
+type Size = "short" | "medium" | "long";
+const SIZE_CHARS: Record<Size, number> = { short: 400, medium: 800, long: 1500 };
 
 interface Source {
     id: string;
@@ -29,6 +36,35 @@ export default function WorkspacePage() {
     const textWords = countWords(textBody);
     const textTooLong = textWords > wordsLeft;
     const textReady = textWords >= 10 && !textTooLong;
+
+    const navigate = useNavigate();
+    const [size, setSize] = useState<Size>("short");
+    const [instructions, setInstructions] = useState("");
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+    const selectedSources = sources.filter((s) => selectedIds.includes(s.id));
+    const selectedWords = selectedSources.reduce((sum, s) => sum + s.words, 0);
+    const instructionWords = countWords(instructions);
+    const tooManySourceWords = selectedWords > PASSAGE_MAX_WORDS;
+    const tooManyInstructionWords = instructionWords > INSTRUCTIONS_MAX_WORDS;
+    const canCreate = selectedSources.length > 0 && !tooManySourceWords && !tooManyInstructionWords;
+
+    function toggleSource(id: string) {
+        setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    }
+
+    function createPassage() {
+        if (!canCreate) return;
+        const sourceText = selectedSources.map((s) => `--- ${s.name} ---\n${s.text}`).join("\n\n");
+        const request: PassageRequest = {
+            sourceText,
+            lengthChars: SIZE_CHARS[size],
+            focus: instructions.trim() || undefined,
+        };
+        navigate("/passage", { state: request });
+    }
+
+
 
     function closeTextModal() {
         setShowTextModal(false);
@@ -175,33 +211,65 @@ export default function WorkspacePage() {
                 <h2 className="mt-6 text-center text-lg font-bold">Useful Links</h2>
             </aside>
 
-            {/* popup to create a new passage*/}
             {showModal && (
                 <div className="fixed inset-0 flex items-center justify-center bg-black/30">
-                    <div className="flex w-[28rem] flex-col gap-4 rounded-3xl border-2 border-gray-300 bg-white p-8">
+                    <div className="relative flex max-h-[90vh] w-[36rem] max-w-[90vw] flex-col gap-4 overflow-y-auto rounded-3xl border-2 border-gray-300 bg-white p-8">
+                        <button
+                            onClick={() => navigate("/passage")}
+                            className="absolute top-4 right-4 rounded-lg border border-gray-300 px-3 py-1 text-xs text-gray-600 hover:bg-gray-100"
+                        >
+                            Use sample passage
+                        </button>
                         <h2 className="text-center text-xl font-bold">Create New Passage</h2>
                         <div className="flex items-center gap-4">
                             <span>Size:</span>
-                            {["short", "medium", "long"].map((s) => (
+                            {(["short", "medium", "long"] as Size[]).map((s) => (
                                 <label key={s} className="flex items-center gap-1">
-                                    <input type="radio" name="size" defaultChecked={s === "short"} /> {s}
+                                    <input type="radio" name="size" checked={size === s} onChange={() => setSize(s)} /> {s}
                                 </label>
                             ))}
                         </div>
-                        <label className="flex items-center gap-2">
-                            <input type="checkbox" defaultChecked /> Include fill in the blanks
-                        </label>
-                        <label className="flex items-center gap-2">
-                            <input type="checkbox" defaultChecked /> Quiz after
-                        </label>
-                        <label className="flex items-center gap-2">
-                            <input type="checkbox" /> Multiple adaptive sections
-                        </label>
+
+                        <div className="flex flex-col gap-2">
+                            <span>Sources to use:</span>
+                            {sources.length === 0 && (
+                                <p className="text-sm text-gray-400">Add a source in the sidebar first.</p>
+                            )}
+                            {sources.map((s) => (
+                                <label key={s.id} className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2">
+                                    <input type="checkbox" checked={selectedIds.includes(s.id)} onChange={() => toggleSource(s.id)} />
+                                    <span className="min-w-0 flex-1 truncate text-sm">{s.name}</span>
+                                    <span className="text-xs text-gray-500">{s.words.toLocaleString()} words</span>
+                                </label>
+                            ))}
+                            <p className={`text-sm ${tooManySourceWords ? "text-red-600" : "text-gray-500"}`}>
+                                Using {selectedWords.toLocaleString()} / {PASSAGE_MAX_WORDS.toLocaleString()} words
+                                {tooManySourceWords && " - deselect a source"}
+                            </p>
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                            <span>Instructions for the AI (optional):</span>
+                            <textarea
+                                value={instructions}
+                                onChange={(e) => setInstructions(e.target.value)}
+                                placeholder="e.g. Focus on formulas and keep explanations simple"
+                                className="h-28 w-full rounded-2xl border-2 border-gray-200 p-3 outline-none focus:border-blue-400"
+                            />
+                            <p className={`text-sm ${tooManyInstructionWords ? "text-red-600" : "text-gray-500"}`}>
+                                {instructionWords} / {INSTRUCTIONS_MAX_WORDS} words
+                            </p>
+                        </div>
+
                         <div className="flex justify-end gap-3">
                             <button onClick={() => setShowModal(false)} className="rounded-lg px-4 py-2 text-gray-600 hover:bg-gray-100">
                                 Cancel
                             </button>
-                            <button onClick={() => setShowModal(false)} className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">
+                            <button
+                                onClick={createPassage}
+                                disabled={!canCreate}
+                                className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-40"
+                            >
                                 Create
                             </button>
                         </div>

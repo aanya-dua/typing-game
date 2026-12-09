@@ -8,6 +8,7 @@ import ResultsScreen from "./ResultsScreen";
 import { getTarget, getBlankFlags } from "../lib/passageUtils";
 import { getAccuracy, getCorrectCount, getWpm } from "../lib/scoring";
 import { useTyping } from "../hooks/useTyping";
+import LoadingScreen from "../components/LoadingScreen";
 
 export default function PassagePage() {
     const navigate = useNavigate();
@@ -51,7 +52,7 @@ export default function PassagePage() {
     }
 
     if (error) return <p className="p-8">{error}</p>;
-    if (!passage) return <p className="p-8">{request ? "Generating your passage..." : "Loading..."}</p>;
+    if (!passage) return request ? <LoadingScreen /> : <p className="p-8">Loading...</p>;
 
     const accuracy = getAccuracy(target, typed);
     const wpm = getWpm(getCorrectCount(target, typed), elapsedMs);

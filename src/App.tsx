@@ -4,6 +4,7 @@ import PassagePage from "./pages/PassagePage";
 import QuestionsPage from "./pages/QuestionsPage";
 import CreatePage from "./pages/CreatePage";
 import WorkspacePage from "./pages/WorkspacePage";
+import LoadingScreen from "./components/LoadingScreen";
 
 export default function App() {
   return (
