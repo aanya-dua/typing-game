@@ -3,6 +3,7 @@ import HomePage from "./pages/HomePage";
 import PassagePage from "./pages/PassagePage";
 import QuestionsPage from "./pages/QuestionsPage";
 import CreatePage from "./pages/CreatePage";
+import WorkspacePage from "./pages/WorkspacePage";
 
 export default function App() {
   return (
@@ -11,6 +12,7 @@ export default function App() {
       <Route path="/passage" element={<PassagePage />} />
       <Route path="/questions" element={<QuestionsPage />} />
       <Route path="/create" element={<CreatePage />} />
+      <Route path="/workspace" element={<WorkspacePage />} />
     </Routes>
   );
 }

@@ -167,6 +167,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     ].filter(Boolean).join("\n");
 
     try {
+        console.time("gemini");
         const response = await ai.models.generateContent({
             model: MODEL,
             contents: userPrompt,
@@ -176,6 +177,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 responseJsonSchema,
             },
         });
+        console.timeEnd("gemini");
         return res.status(200).json(convert(JSON.parse(response.text ?? "") as RawResult));
     } catch (err) {
         console.error(err);
