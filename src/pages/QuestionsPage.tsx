@@ -1,34 +1,18 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { practiceQuestions } from "../data/practiceQuestions";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { practiceQuestions, type PracticeQuestion } from "../data/practiceQuestions";
 import Character from "../components/Character";
 import { useTyping } from "../hooks/useTyping";
+import { getTarget, getBlankFlags } from "../lib/passageUtils";
 
-// Shown (and typed out) when the user picks a wrong answer, keyed by question text
-const explanations: Record<string, string> = {
-    "Momentum is velocity times: ___?":
-        "Momentum is mass times velocity, so an object with more mass or more speed has more momentum.",
-    "Because momentum has a direction, it is a: ___?":
-        "Momentum is a vector quantity because it has both a size and a direction, just like velocity.",
-    "The change in an object's momentum is called: ___?":
-        "Impulse is the change in an object's momentum, and it is caused by a force acting on the object.",
-    "Impulse is force times: ___?":
-        "Impulse equals force times time, so a force that acts for longer gives a bigger impulse.",
-    "On a force versus time graph, impulse is the: ___?":
-        "Impulse is the area under a force versus time graph because that area equals force times time.",
-    "If the net external force on a system is zero, its total momentum is: ___?":
-        "Total momentum is conserved when the net external force is zero, because nothing outside the system can change it.",
-    "In an elastic collision, momentum is conserved and so is: ___?":
-        "Kinetic energy is also conserved in an elastic collision, like when two billiard balls bounce off each other.",
-    "The most kinetic energy is lost in a collision when the objects: ___?":
-        "The most kinetic energy is lost when the objects stick together, because that makes the collision perfectly inelastic.",
-    "An object's center of mass sits closer to the: ___?":
-        "The center of mass sits closer to the more massive part because it is a mass-weighted average position.",
-    "When a person walks along a canoe on still water, the canoe moves: ___?":
-        "The canoe moves in the opposite direction so that the center of mass of the person and canoe stays in place.",
-};
+// Stored as the selection when the user presses "I don't know". It never matches a choice,
+// so it counts as a wrong answer but no answer button turns red.
+const DONT_KNOW = "__dont_know__";
 
 export default function QuestionsPage() {
+    const state = useLocation().state as { questions?: PracticeQuestion[] } | null;
+    const questions = state?.questions ?? practiceQuestions;
+
     const [index, setIndex] = useState(0);
     const [selected, setSelected] = useState<string | null>(null);
     const [score, setScore] = useState(0);
@@ -36,12 +20,13 @@ export default function QuestionsPage() {
     const [focused, setFocused] = useState(false);
     const typingRef = useRef<HTMLDivElement>(null);
 
-    const current = practiceQuestions[index];
-    const isLast = index === practiceQuestions.length - 1;
+    const current = questions[index];
+    const isLast = index === questions.length - 1;
     const answeredWrong = selected !== null && selected !== current.answer;
 
-    const explanation =
-        explanations[current.question] ?? `The correct answer is ${current.answer}.`;
+    // The explanation sentence as plain text, plus which characters are hidden as blanks
+    const explanation = useMemo(() => getTarget(current.explanation), [current]);
+    const isBlank = useMemo(() => getBlankFlags(current.explanation), [current]);
     const { typed, isComplete, handleKeyDown, reset } = useTyping(answeredWrong ? explanation : "");
 
     // Put the cursor in the typing box as soon as it appears
@@ -81,6 +66,8 @@ export default function QuestionsPage() {
         return "bg-sky-200";
     }
 
+
+
     return (
         <main className="flex min-h-screen flex-col items-center gap-8 bg-sky-100 px-6 py-16 text-center text-blue-900">
             <Link
@@ -95,7 +82,7 @@ export default function QuestionsPage() {
             {finished ? (
                 <>
                     <p className="text-2xl font-semibold text-blue-950">
-                        You got {score} out of {practiceQuestions.length} correct!
+                        You got {score} out of {questions.length} correct!
                     </p>
                     <button
                         onClick={handleRestart}
@@ -107,7 +94,7 @@ export default function QuestionsPage() {
             ) : (
                 <>
                     <p className="text-lg">
-                        Question {index + 1} of {practiceQuestions.length}
+                        Question {index + 1} of {questions.length}
                     </p>
 
                     <p className="text-2xl font-semibold text-blue-950">{current.question}</p>
@@ -131,7 +118,7 @@ export default function QuestionsPage() {
                                             key={i}
                                             char={char}
                                             typedChar={typed[i]}
-                                            isBlank={false}
+                                            isBlank={isBlank[i]}
                                             isCursor={i === typed.length}
                                         />
                                     ))}
@@ -159,6 +146,15 @@ export default function QuestionsPage() {
                             </button>
                         ))}
                     </div>
+
+                    {selected === null && (
+                        <button
+                            onClick={() => setSelected(DONT_KNOW)}
+                            className="rounded-lg bg-blue-600 px-6 py-3 text-lg text-white hover:bg-blue-700"
+                        >
+                            I don't know
+                        </button>
+                    )}
 
                     {canGoNext && (
                         <button

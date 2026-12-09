@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { getPassage } from "../api/getPassage";
+import type { PassageRequest } from "../api/getPassage";
 import type { Passage as PassageData } from "../types";
 import Passage from "../components/Passage";
 import ResultsScreen from "./ResultsScreen";
@@ -9,25 +10,28 @@ import { getAccuracy, getCorrectCount, getWpm } from "../lib/scoring";
 import { useTyping } from "../hooks/useTyping";
 
 export default function PassagePage() {
+    const navigate = useNavigate();
+    const request = (useLocation().state as PassageRequest | null) ?? undefined;
+
     const [passage, setPassage] = useState<PassageData | null>(null);
-    const [error, setError] = useState(false);
+    const [error, setError] = useState<string | null>(null);
     const [focused, setFocused] = useState(false);
     const typingRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         let cancelled = false;
-        getPassage()
+        getPassage(request)
             .then((p) => {
                 if (!cancelled) setPassage(p);
             })
-            .catch(() => {
-                if (!cancelled) setError(true);
+            .catch((e: Error) => {
+                if (!cancelled) setError(e.message);
             });
         return () => {
             cancelled = true;
         };
-    }, []);
- 
+    }, [request]);
+
     const target = useMemo(() => (passage ? getTarget(passage.segments) : ""), [passage]);
     const isBlank = useMemo(() => (passage ? getBlankFlags(passage.segments) : []), [passage]);
 
@@ -42,8 +46,12 @@ export default function PassagePage() {
         typingRef.current?.focus();
     }
 
-    if (error) return <p className="p-8">Could not load the passage.</p>;
-    if (!passage) return <p className="p-8">Loading...</p>;
+    function goToQuestions() {
+        navigate("/questions", { state: { questions: passage?.questions } });
+    }
+
+    if (error) return <p className="p-8">{error}</p>;
+    if (!passage) return <p className="p-8">{request ? "Generating your passage..." : "Loading..."}</p>;
 
     const accuracy = getAccuracy(target, typed);
     const wpm = getWpm(getCorrectCount(target, typed), elapsedMs);
@@ -59,12 +67,12 @@ export default function PassagePage() {
                 />
             </div>
 
-            <Link
-                to="/questions"
+            <button
+                onClick={goToQuestions}
                 className="fixed top-4 right-4 rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
             >
                 Skip to practice questions
-            </Link>
+            </button>
 
             <h1 className="text-center text-3xl font-bold text-blue-900">{passage.topic}</h1>
 

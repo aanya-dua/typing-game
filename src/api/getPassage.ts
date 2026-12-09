@@ -1,7 +1,23 @@
 import type { Passage } from "../types";
 import { samplePassage } from "../data/samplePassage";
 
-export async function getPassage(): Promise<Passage> {
-    return samplePassage;
-    //change to API call later
+export interface PassageRequest {
+    sourceText: string;
+    lengthChars?: number;
+    focus?: string;
+}
+
+export async function getPassage(request?: PassageRequest): Promise<Passage> {
+    if (!request) return samplePassage;
+
+    const res = await fetch("/api/passage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+    });
+    if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error ?? "Could not generate a passage.");
+    }
+    return (await res.json()) as Passage;
 }
