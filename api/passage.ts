@@ -4,9 +4,8 @@ import type { Passage, Segment } from "../src/types";
 import type { PracticeQuestion } from "../src/data/practiceQuestions";
 
 // const ai = new GoogleGenAI({}); // reads GEMINI_API_KEY from the environment
-console.log("GEMINI key present:", Boolean(process.env.GEMINI_API_KEY));
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-const MODEL = "gemini-4-hydrogen";
+const MODEL = "gemini-3.8-flash";
 const MAX_SOURCE_CHARS = 30000;
 const MIN_QUESTIONS = 5;
 
@@ -180,6 +179,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if ((err as { status?: number }).status === 429) {
             return res.status(429).json({ error: "The AI is busy (free-tier limit). Wait a minute and try again." });
         }
-        return res.status(502).json({ error: "DEBUG: " + String(err) });
+        return res.status(502).json({ error: "Could not generate a passage. Please try again." });
     }
 }
