@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { PassageRequest } from "../api/getPassage";
+import { useLocalStorage } from "../hooks/useLocalStorage";
+
 const PASSAGE_MAX_WORDS = 3000;
 const INSTRUCTIONS_MAX_WORDS = 150;
 
@@ -19,8 +21,7 @@ export default function WorkspacePage() {
     const LIBRARY_MAX_WORDS = 10000; // 20 "pages"
     const WORDS_PER_PAGE = 500;
 
-    const [sources, setSources] = useState<Source[]>([]);
-    const [uploadError, setUploadError] = useState<string | null>(null);
+    const [sources, setSources] = useLocalStorage<Source[]>("typing-game:sources", []); const [uploadError, setUploadError] = useState<string | null>(null);
     const [reading, setReading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
