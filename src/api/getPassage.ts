@@ -5,6 +5,7 @@ export interface PassageRequest {
     sourceText: string;
     lengthChars?: number;
     focus?: string;
+    questionDifficulty?: number; // 0 (easy) to 10 (hard)
 }
 
 export async function getPassage(request?: PassageRequest): Promise<Passage> {

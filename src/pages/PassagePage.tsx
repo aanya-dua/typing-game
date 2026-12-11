@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getPassage } from "../api/getPassage";
 import type { PassageRequest } from "../api/getPassage";
-import type { Passage as PassageData } from "../types";
+import type { Passage as PassageData, Segment } from "../types";
 import Passage from "../components/Passage";
 import ResultsScreen from "./ResultsScreen";
-import { getTarget, getBlankFlags } from "../lib/passageUtils";
+import { getTarget, getBlankFlags, getBlankRanges, getActiveBlank, getMissedSentences} from "../lib/passageUtils";
 import { getAccuracy, getCorrectCount, getWpm } from "../lib/scoring";
 import { useTyping } from "../hooks/useTyping";
 import LoadingScreen from "../components/LoadingScreen";
+import HintBar from "../components/HintBar";
 
 export default function PassagePage() {
     const navigate = useNavigate();
@@ -17,6 +18,9 @@ export default function PassagePage() {
     const [passage, setPassage] = useState<PassageData | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [focused, setFocused] = useState(false);
+    const [reviewSegments, setReviewSegments] = useState<Segment[] | null>(null);
+    const [blankHelp, setBlankHelp] = useState<Record<number, { hints: number; answer: boolean }>>({});
+    const [firstRoundStats, setFirstRoundStats] = useState<{ accuracy: number; wpm: number } | null>(null);
     const typingRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -33,18 +37,57 @@ export default function PassagePage() {
         };
     }, [request]);
 
-    const target = useMemo(() => (passage ? getTarget(passage.segments) : ""), [passage]);
-    const isBlank = useMemo(() => (passage ? getBlankFlags(passage.segments) : []), [passage]);
+    const activeSegments = reviewSegments ?? passage?.segments;
+    const isReview = reviewSegments !== null;
 
-    const { typed, isComplete, elapsedMs, handleKeyDown, reset } = useTyping(target);
+    const target = useMemo(() => (activeSegments ? getTarget(activeSegments) : ""), [activeSegments]);
+    const isBlank = useMemo(() => (activeSegments ? getBlankFlags(activeSegments) : []), [activeSegments]);
+    const blanks = useMemo(() => (activeSegments ? getBlankRanges(activeSegments) : []), [activeSegments]);
+
+    const { typed, isComplete, elapsedMs, handleKeyDown, reset } = useTyping(target, handleComplete);
+    const activeBlank = isReview || isComplete ? null : getActiveBlank(blanks, target, typed);
 
     useEffect(() => {
         if (passage) typingRef.current?.focus();
     }, [passage]);
 
     function handleRetry() {
+        setFirstRoundStats(null);
+        setReviewSegments(null);
+        setBlankHelp({});
         reset();
         typingRef.current?.focus();
+    }
+
+    function handleComplete(finalTyped: string, finalElapsedMs: number) {
+        if (isReview || !passage) return;
+        const missed = new Set(Object.keys(blankHelp).map(Number));
+        if (missed.size === 0) return;
+        setFirstRoundStats({
+            accuracy: getAccuracy(target, finalTyped),
+            wpm: getWpm(getCorrectCount(target, finalTyped), finalElapsedMs),
+        });
+        setReviewSegments(getMissedSentences(passage.segments, missed));
+        setBlankHelp({});
+        reset();
+    }
+
+    function handleHint() {
+        if (!activeBlank) return;
+        const i = activeBlank.index;
+        setBlankHelp((prev) => ({
+            ...prev,
+            [i]: { hints: (prev[i]?.hints ?? 0) + 1, answer: prev[i]?.answer ?? false },
+        }));
+    }
+
+    function handleAnswer() {
+        if (!activeBlank) return;
+        const i = activeBlank.index;
+        setBlankHelp((prev) => ({
+            ...prev,
+            [i]: { hints: prev[i]?.hints ?? 0, answer: true },
+        }));
     }
 
     function goToQuestions() {
@@ -54,12 +97,13 @@ export default function PassagePage() {
     if (error) return <p className="p-8">{error}</p>;
     if (!passage) return request ? <LoadingScreen /> : <p className="p-8">Loading...</p>;
 
-    const accuracy = getAccuracy(target, typed);
-    const wpm = getWpm(getCorrectCount(target, typed), elapsedMs);
+    // After a review round, show the stats from the first (full) round instead
+    const accuracy = firstRoundStats?.accuracy ?? getAccuracy(target, typed);
+    const wpm = firstRoundStats?.wpm ?? getWpm(getCorrectCount(target, typed), elapsedMs);
     const progress = target.length > 0 ? (typed.length / target.length) * 100 : 0;
 
     return (
-        <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-sky-100 px-6 py-8">
+        <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-sky-100 px-6 pt-8 pb-52">
             {/* Progress bar */}
             <div className="fixed inset-x-0 top-0 h-1 bg-gray-200">
                 <div
@@ -76,6 +120,12 @@ export default function PassagePage() {
             </button>
 
             <h1 className="text-center text-3xl font-bold text-blue-900">{passage.topic}</h1>
+
+            {isReview && (
+                <p className="text-center text-lg text-blue-800">
+                    Review: retype the sentences you needed help with
+                </p>
+            )}
 
             {/* The one and only box around the passage */}
             <div
@@ -95,6 +145,16 @@ export default function PassagePage() {
 
             {isComplete && (
                 <ResultsScreen accuracy={accuracy} wpm={wpm} onRetry={handleRetry} onGoToQuestions={goToQuestions} />
+            )}
+
+            {activeBlank && (
+                <HintBar
+                    answer={activeBlank.answer}
+                    hintsUsed={blankHelp[activeBlank.index]?.hints ?? 0}
+                    answerShown={blankHelp[activeBlank.index]?.answer ?? false}
+                    onHint={handleHint}
+                    onAnswer={handleAnswer}
+                />
             )}
         </main>
     );

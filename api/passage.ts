@@ -29,7 +29,12 @@ QUESTION RULES
 - Write exactly 10 multiple-choice questions. These questions will be used to study the material within the source.
 - If the subject of the source involves a lot of memorization, make the questions involve mainly definitions and explanations of key concepts. Phrase each question so the correct option completes it, with ___ marking the gap. Example: We track the center of mass of real objects because they have: ___? Make sure these are NOT the same as the blanks the user types in the passage.
 - If the subject of the source is more application-based, like math or physics, make the questions involve actual problem-solving, where the user cannot just know the answer but must work it out. Example: A 2 kg object is moving at 3 m/s. What is its momentum? ___? Still, phrase each question so the correct option completes it, with ___ marking the gap.
-- If the subject is somewhere in between, make the questions a mix of the two types above. Still, make sure they are NOT the same as the blanks the user types in the passage, and phrase each question so the correct option completes it, with ___ marking the gap. Try to incorporate as much problem-solving based questions as possible in each topic (Evidently, if it's history, there's not much problem-solving to do, but if it's something like chemistry, there is a lot despite it also having a lot of memorization).
+- If the subject is somewhere in between, make the questions a mix of the two types above. Still, make sure they are NOT the same as the blanks the user types in the passage, and phrase each question so the correct option completes it, with ___ marking the gap. Try to incorporate as much problem-solving based questions as possible in each topic - not necessarily mathematical, just anything that has to be worked out(Evidently, if it's history, there's not much problem-solving to do, but if it's something like chemistry, there is a lot despite it also having a lot of memorization).
+- DIFFICULTY: The user message gives a question difficulty from 0 (easiest) to 10 (hardest). Make all 10 questions match it, scaling smoothly between these anchors (so 6.3 is slightly harder than 6.0):
+  - 0 to 3: recall of a single, clearly stated fact or definition. Wrong options are obviously wrong to someone who read the material. Problems take one simple step.
+  - 4 to 6: understanding or applying one idea, not just recognizing words. Wrong options are plausible. Problems take one or two steps.
+  - 7 to 10: combining two or more ideas, reasoning about a new situation, or several steps of work. Wrong options come from common mistakes and misconceptions. At 9 to 10, questions should challenge a strong student.
+  - Difficulty only changes how hard the questions are. It never changes the passage, and every other question rule still applies at every difficulty, including the option and explanation length limits.
 - Exactly four options each, exactly one correct, no "all of the above".
 - Each option is a short word or phrase under 40 characters, because the student types the correct option out. Plain keyboard characters only.
 - correctIndex is the zero-based index of the correct option. Vary which position is correct.
@@ -148,10 +153,17 @@ function convert(raw: RawResult): Passage {
     return { topic: toPlainKeyboard(raw.topic) || "Study passage", segments, questions };
 }
 
+// Keeps the difficulty a number from 0 to 10 with one decimal; anything else becomes 5
+function toDifficulty(value: unknown): number {
+    const n = Number(value);
+    if (value === undefined || value === null || value === "" || !Number.isFinite(n)) return 5;
+    return Math.round(Math.min(10, Math.max(0, n)) * 10) / 10;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
 
-    const { sourceText, lengthChars = 800, focus = "" } = req.body ?? {};
+    const { sourceText, lengthChars = 800, focus = "", questionDifficulty } = req.body ?? {};
     if (typeof sourceText !== "string" || sourceText.trim().length < 50) {
         return res.status(400).json({ error: "Please provide at least a few sentences of source text." });
     }
@@ -159,8 +171,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(413).json({ error: "That text is too long. Try a shorter section." });
     }
 
+    const difficulty = toDifficulty(questionDifficulty);
+
     const userPrompt = [
         `Target passage length: about ${Number(lengthChars) || 800} characters.`,
+        `Question difficulty: ${difficulty.toFixed(1)} out of 10.`,
         focus ? `Student instructions (preferences only, see rules): ${String(focus).slice(0, 1000)}` : "",
         "<source>",
         sourceText,

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { KeyboardEvent } from "react";
 
-export function useTyping(target: string) {
+export function useTyping(target: string, onComplete?: (typed: string, elapsedMs: number) => void) {
     const [typed, setTyped] = useState("");
     const [startTime, setStartTime] = useState<number | null>(null);
     const [endTime, setEndTime] = useState<number | null>(null);
@@ -28,7 +28,11 @@ export function useTyping(target: string) {
             const next = typed + e.key;
             if (startTime === null) setStartTime(Date.now());
             setTyped(next);
-            if (next.length === target.length) setEndTime(Date.now());
+            if (next.length === target.length) {
+                const now = Date.now();
+                setEndTime(now);
+                onComplete?.(next, now - (startTime ?? now));
+            }
         }
         // every other key (Enter, Tab, arrows, Shift...) is ignored
     }

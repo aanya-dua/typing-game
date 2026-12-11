@@ -40,6 +40,7 @@ export default function WorkspacePage() {
 
     const navigate = useNavigate();
     const [size, setSize] = useState<Size>("short");
+    const [difficulty, setDifficulty] = useState(5);
     const [instructions, setInstructions] = useState("");
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -61,6 +62,7 @@ export default function WorkspacePage() {
             sourceText,
             lengthChars: SIZE_CHARS[size],
             focus: instructions.trim() || undefined,
+            questionDifficulty: difficulty,
         };
         navigate("/passage", { state: request });
     }
@@ -229,6 +231,27 @@ export default function WorkspacePage() {
                                     <input type="radio" name="size" checked={size === s} onChange={() => setSize(s)} /> {s}
                                 </label>
                             ))}
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                            <div className="flex items-center justify-between">
+                                <label htmlFor="difficulty">Question difficulty:</label>
+                                <span className="font-mono text-sm text-gray-600">{difficulty.toFixed(1)} / 10</span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <span className="text-sm text-gray-500">Easy</span>
+                                <input
+                                    id="difficulty"
+                                    type="range"
+                                    min={0}
+                                    max={10}
+                                    step={0.1}
+                                    value={difficulty}
+                                    onChange={(e) => setDifficulty(Number(e.target.value))}
+                                    className="flex-1 accent-blue-600"
+                                />
+                                <span className="text-sm text-gray-500">Hard</span>
+                            </div>
                         </div>
 
                         <div className="flex flex-col gap-2">
