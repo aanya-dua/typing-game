@@ -9,3 +9,9 @@ export interface Passage {
     segments: Segment[];
     questions?: PracticeQuestion[];
 }
+
+export interface Booklet {
+    id: string;
+    name: string;
+    createdAt: number; // Date.now() when created
+}

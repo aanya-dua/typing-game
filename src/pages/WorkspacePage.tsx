@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import type { PassageRequest } from "../api/getPassage";
 import { useLocalStorage } from "../hooks/useLocalStorage";
+import type { Booklet } from "../types";
+
 
 const PASSAGE_MAX_WORDS = 3000;
 const INSTRUCTIONS_MAX_WORDS = 150;
@@ -21,7 +23,12 @@ export default function WorkspacePage() {
     const LIBRARY_MAX_WORDS = 10000; // 20 "pages"
     const WORDS_PER_PAGE = 500;
 
-    const [sources, setSources] = useLocalStorage<Source[]>("typing-game:sources", []); const [uploadError, setUploadError] = useState<string | null>(null);
+    const { id } = useParams();
+    const [booklets] = useLocalStorage<Booklet[]>("typing-game:booklets", []);
+    const booklet = booklets.find((b) => b.id === id);
+
+    const [sources, setSources] = useLocalStorage<Source[]>(`typing-game:sources:${id}`, []);
+    const [uploadError, setUploadError] = useState<string | null>(null);
     const [reading, setReading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -137,10 +144,23 @@ export default function WorkspacePage() {
         setSources((prev) => prev.filter((s) => s.id !== id));
     }
 
+    if (!booklet) {
+        return (
+            <main className="p-8">
+                <p>Booklet not found.</p>
+                <Link to="/booklets" className="text-blue-700 hover:underline">Back to booklets</Link>
+            </main>
+        );
+    }
+
     return (
         <div className="flex min-h-screen bg-sky-100">
             {/* Left: sources */}
+
             <aside className="flex w-64 flex-col gap-3 border-r border-gray-300 bg-white p-4">
+                <div className="flex items-center gap-4">
+                    <Link to="/booklets" className="text-blue-700 hover:underline">&larr; All booklets</Link>
+                </div>
                 <h2 className="text-center text-lg font-bold">Uploads</h2>
 
                 <div className="flex flex-col gap-2 overflow-y-auto">
@@ -191,6 +211,7 @@ export default function WorkspacePage() {
                     />
                 </div>
             </aside>
+
 
             {/* Middle: passages */}
             <main className="flex flex-1 flex-col gap-6 p-8">

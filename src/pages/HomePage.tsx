@@ -8,7 +8,7 @@ export default function HomePage() {
                 Study by typing. Fill in the blanks from memory.
             </p>
             <Link
-                to="/workspace"
+                to="/booklets"
                 className="rounded-lg bg-blue-600 px-6 py-3 text-lg text-white hover:bg-blue-700"
             >
                 Start
