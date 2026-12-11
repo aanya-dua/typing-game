@@ -63,25 +63,46 @@ export function getHintText(answer: string, hintsUsed: number): string {
     return Array.from(answer, (c, i) => (c === " " ? " " : revealed.has(i) ? c : "_")).join("");
 }
 
-// Returns the segments of sentences that contain missed blanks
-export function getMissedSentences(segments: Segment[], missed: Set<number>): Segment[] {
-    type Sentence = { segments: Segment[]; hasMissed: boolean };
+// One flag per character: true only for the characters of the listed blanks.
+// Used in the review round so the user retypes just the blanks they got help on.
+export function getReviewTypable(segments: Segment[], blankIndices: Set<number>): boolean[] {
+    let blankIndex = 0;
+    return segments.flatMap((segment) => {
+        if (segment.type === "text") {
+            return Array.from(segment.value, () => false);
+        }
+        const typable = blankIndices.has(blankIndex);
+        blankIndex++;
+        return Array.from(segment.answer, () => typable);
+    });
+}
+
+// Keeps only the sentences that contain a missed blank. Because removing sentences
+// renumbers the blanks, it also returns the missed blanks' numbers in the new passage.
+export function getMissedSentences(
+    segments: Segment[],
+    missed: Set<number>,
+): { segments: Segment[]; missed: Set<number> } {
+    type Sentence = { segments: Segment[]; missedHere: boolean[]; hasMissed: boolean };
     const sentences: Sentence[] = [];
-    let current: Sentence = { segments: [], hasMissed: false };
+    let current: Sentence = { segments: [], missedHere: [], hasMissed: false };
     let blankIndex = 0;
 
     for (const segment of segments) {
         if (segment.type === "blank") {
+            const isMissed = missed.has(blankIndex);
             current.segments.push(segment);
-            if (missed.has(blankIndex)) current.hasMissed = true;
+            current.missedHere.push(isMissed); // one entry per blank in this sentence, in order
+            if (isMissed) current.hasMissed = true;
             blankIndex++;
             continue;
         }
+        // Split at whitespace that follows . ! or ? (the punctuation stays with its sentence)
         const pieces = segment.value.split(/(?<=[.!?])\s+/);
         pieces.forEach((piece, i) => {
             if (i > 0) {
                 sentences.push(current);
-                current = { segments: [], hasMissed: false };
+                current = { segments: [], missedHere: [], hasMissed: false };
             }
             if (piece) current.segments.push({ type: "text", value: piece });
         });
@@ -89,11 +110,17 @@ export function getMissedSentences(segments: Segment[], missed: Set<number>): Se
     if (current.segments.length > 0) sentences.push(current);
 
     const result: Segment[] = [];
+    const newMissed = new Set<number>();
+    let newBlankIndex = 0;
     sentences
         .filter((s) => s.hasMissed)
         .forEach((s, i) => {
             if (i > 0) result.push({ type: "text", value: " " });
             result.push(...s.segments);
+            for (const isMissed of s.missedHere) {
+                if (isMissed) newMissed.add(newBlankIndex);
+                newBlankIndex++;
+            }
         });
-    return result;
+    return { segments: result, missed: newMissed };
 }

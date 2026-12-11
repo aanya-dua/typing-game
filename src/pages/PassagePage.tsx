@@ -5,7 +5,7 @@ import type { PassageRequest } from "../api/getPassage";
 import type { Passage as PassageData, Segment } from "../types";
 import Passage from "../components/Passage";
 import ResultsScreen from "./ResultsScreen";
-import { getTarget, getBlankFlags, getBlankRanges, getActiveBlank, getMissedSentences} from "../lib/passageUtils";
+import { getTarget, getBlankFlags, getBlankRanges, getActiveBlank, getReviewTypable, getMissedSentences } from "../lib/passageUtils";
 import { getAccuracy, getCorrectCount, getWpm } from "../lib/scoring";
 import { useTyping } from "../hooks/useTyping";
 import LoadingScreen from "../components/LoadingScreen";
@@ -18,7 +18,9 @@ export default function PassagePage() {
     const [passage, setPassage] = useState<PassageData | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [focused, setFocused] = useState(false);
-    const [reviewSegments, setReviewSegments] = useState<Segment[] | null>(null);
+    // The review round (null = first round): only the sentences with missed blanks,
+    // and the numbers of those missed blanks, which are the only parts the user retypes
+    const [review, setReview] = useState<{ segments: Segment[]; missed: Set<number> } | null>(null);
     const [blankHelp, setBlankHelp] = useState<Record<number, { hints: number; answer: boolean }>>({});
     const [firstRoundStats, setFirstRoundStats] = useState<{ accuracy: number; wpm: number } | null>(null);
     const typingRef = useRef<HTMLDivElement>(null);
@@ -37,14 +39,19 @@ export default function PassagePage() {
         };
     }, [request]);
 
-    const activeSegments = reviewSegments ?? passage?.segments;
-    const isReview = reviewSegments !== null;
+    const segments = review?.segments ?? passage?.segments;
+    const isReview = review !== null;
 
-    const target = useMemo(() => (activeSegments ? getTarget(activeSegments) : ""), [activeSegments]);
-    const isBlank = useMemo(() => (activeSegments ? getBlankFlags(activeSegments) : []), [activeSegments]);
-    const blanks = useMemo(() => (activeSegments ? getBlankRanges(activeSegments) : []), [activeSegments]);
+    const target = useMemo(() => (segments ? getTarget(segments) : ""), [segments]);
+    const isBlank = useMemo(() => (segments ? getBlankFlags(segments) : []), [segments]);
+    const blanks = useMemo(() => (segments ? getBlankRanges(segments) : []), [segments]);
+    // In the review round only the missed blanks are typed; everything else is filled in
+    const typable = useMemo(
+        () => (review ? getReviewTypable(review.segments, review.missed) : undefined),
+        [review],
+    );
 
-    const { typed, isComplete, elapsedMs, handleKeyDown, reset } = useTyping(target, handleComplete);
+    const { typed, isComplete, elapsedMs, handleKeyDown, reset } = useTyping(target, handleComplete, typable);
     const activeBlank = isReview || isComplete ? null : getActiveBlank(blanks, target, typed);
 
     useEffect(() => {
@@ -53,7 +60,7 @@ export default function PassagePage() {
 
     function handleRetry() {
         setFirstRoundStats(null);
-        setReviewSegments(null);
+        setReview(null);
         setBlankHelp({});
         reset();
         typingRef.current?.focus();
@@ -67,7 +74,7 @@ export default function PassagePage() {
             accuracy: getAccuracy(target, finalTyped),
             wpm: getWpm(getCorrectCount(target, finalTyped), finalElapsedMs),
         });
-        setReviewSegments(getMissedSentences(passage.segments, missed));
+        setReview(getMissedSentences(passage.segments, missed));
         setBlankHelp({});
         reset();
     }
@@ -123,7 +130,7 @@ export default function PassagePage() {
 
             {isReview && (
                 <p className="text-center text-lg text-blue-800">
-                    Review: retype the sentences you needed help with
+                    Review: retype the blanks you needed help with
                 </p>
             )}
 
