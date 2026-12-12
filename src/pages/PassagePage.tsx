@@ -193,7 +193,7 @@ export default function PassagePage() {
                 onBlur={() => setFocused(false)}
                 className="w-full max-w-7xl max-h-[60vh] cursor-text overflow-y-auto scroll-smooth rounded-3xl border-2 border-gray-200 bg-white p-10 shadow-sm outline-none transition-colors focus:border-blue-400 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-                <Passage target={target} isBlank={isBlank} typed={typed} />
+                <Passage target={target} isBlank={isBlank} typed={typed} typable={typable} />
             </div>
 
             {!focused && !isComplete && (

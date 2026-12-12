@@ -4,7 +4,7 @@ import type { PassageRequest } from "../api/getPassage";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import type { Booklet } from "../types";
 import type { PassageLocationState, SavedPassage } from "../types";
-import { passagesKey, generatePassage, getPending, subscribePending, dismissPending } from "../lib/passageStorage";
+import { passagesKey, generateSession, getPending, subscribePending, dismissPending } from "../lib/passageStorage";
 
 
 const PASSAGE_MAX_WORDS = 3000;
@@ -52,6 +52,7 @@ export default function WorkspacePage() {
 
     const navigate = useNavigate();
     const [size, setSize] = useState<Size>("short");
+    const [depth, setDepth] = useState(1);
     const [difficulty, setDifficulty] = useState(5);
     const [instructions, setInstructions] = useState("");
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -77,7 +78,7 @@ export default function WorkspacePage() {
             questionDifficulty: difficulty,
         };
         // Generate in the background and stay here; the passage appears as a card when it's ready
-        if (id) generatePassage(id, request, size);
+        if (id) generateSession(id, request, size, depth);
         setShowModal(false);
     }
 
@@ -158,6 +159,38 @@ export default function WorkspacePage() {
 
     function deletePassage(passageId: string) {
         setPassages((prev) => prev.filter((p) => p.id !== passageId));
+    }
+
+    type PassageGroup =
+        | { type: "single"; passage: SavedPassage }
+        | { type: "session"; sessionId: string; passages: SavedPassage[] };
+
+    function groupPassages(list: SavedPassage[]): PassageGroup[] {
+        const groups: PassageGroup[] = [];
+        const sessionMap = new Map<string, SavedPassage[]>();
+        for (const p of list) {
+            if (!p.sessionId) {
+                groups.push({ type: "single", passage: p });
+            } else {
+                let arr = sessionMap.get(p.sessionId);
+                if (!arr) {
+                    arr = [];
+                    sessionMap.set(p.sessionId, arr);
+                }
+                arr.push(p);
+            }
+        }
+        for (const [sessionId, passages] of sessionMap) {
+            // Insert the session group at the position of its first passage
+            const firstCreated = Math.min(...passages.map((p) => p.createdAt));
+            const insertIdx = groups.findIndex(
+                (g) => g.type === "single" && g.passage.createdAt > firstCreated,
+            );
+            const sessionGroup: PassageGroup = { type: "session", sessionId, passages };
+            if (insertIdx === -1) groups.push(sessionGroup);
+            else groups.splice(insertIdx, 0, sessionGroup);
+        }
+        return groups;
     }
 
     if (!booklet) {
@@ -246,35 +279,67 @@ export default function WorkspacePage() {
                             </button>
                         )}
                         <p className="text-lg font-semibold text-blue-900">
-                            {p.error ? "Could not create this passage" : "Generating..."}
+                            {p.error
+                                ? (p.depth ? "Some sections could not be created" : "Could not create this passage")
+                                : (p.depth ? `Generating study session... ${p.completed ?? 0}/${p.total} sections ready` : "Generating...")}
                         </p>
                         <p className={`text-sm ${p.error ? "text-red-600" : "text-blue-800"}`}>
                             {p.error ?? p.size}
                         </p>
                     </div>
                 ))}
-                {[...passages].reverse().map((p) => (
-                    <div
-                        key={p.id}
-                        onClick={() => openPassage(p)}
-                        className="relative cursor-pointer rounded-3xl bg-blue-200 p-8 transition-colors duration-150 hover:bg-blue-300"
-                    >
-                        <button
-                            onClick={(e) => {
-                                e.stopPropagation(); // don't also open it
-                                deletePassage(p.id);
-                            }}
-                            className="absolute top-3 right-4 text-gray-500 hover:text-red-600"
-                            aria-label={`Delete ${p.name}`}
+                {groupPassages(passages).reverse().map((group) =>
+                    group.type === "single" ? (
+                        <div
+                            key={group.passage.id}
+                            onClick={() => openPassage(group.passage)}
+                            className="relative cursor-pointer rounded-3xl bg-blue-200 p-8 transition-colors duration-150 hover:bg-blue-300"
                         >
-                            x
-                        </button>
-                        <p className="text-lg font-semibold text-blue-900">{p.name}</p>
-                        <p className="text-sm text-blue-800">
-                            {p.size} - {new Date(p.createdAt).toLocaleDateString()}
-                        </p>
-                    </div>
-                ))}
+                            <button
+                                onClick={(e) => { e.stopPropagation(); deletePassage(group.passage.id); }}
+                                className="absolute top-3 right-4 text-gray-500 hover:text-red-600"
+                                aria-label={`Delete ${group.passage.name}`}
+                            >
+                                x
+                            </button>
+                            <p className="text-lg font-semibold text-blue-900">{group.passage.name}</p>
+                            <p className="text-sm text-blue-800">
+                                {group.passage.size} - {new Date(group.passage.createdAt).toLocaleDateString()}
+                            </p>
+                        </div>
+                    ) : (
+                        <div key={group.sessionId} className="rounded-3xl bg-blue-200 p-6">
+                            <div className="mb-3 flex items-center justify-between">
+                                <div>
+                                    <p className="text-lg font-semibold text-blue-900">{group.passages[0].name}</p>
+                                    <p className="text-sm text-blue-800">
+                                        {group.passages.length} sections · {group.passages[0].size} - {new Date(group.passages[0].createdAt).toLocaleDateString()}
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={() => group.passages.forEach((p) => deletePassage(p.id))}
+                                    className="text-gray-500 hover:text-red-600"
+                                    aria-label="Delete session"
+                                >
+                                    x
+                                </button>
+                            </div>
+                            <div className="flex flex-col gap-2">
+                                {group.passages.map((p) => (
+                                    <div
+                                        key={p.id}
+                                        onClick={() => openPassage(p)}
+                                        className="cursor-pointer rounded-2xl bg-blue-100 px-5 py-3 transition-colors duration-150 hover:bg-blue-50"
+                                    >
+                                        <p className="text-sm font-medium text-blue-900">
+                                            Section {(p.sectionIndex ?? 0) + 1}: {p.name}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    ),
+                )}
                 <button
                     onClick={() => setShowModal(true)}
                     className="rounded-3xl border-2 border-dashed border-gray-400 p-10 text-center text-lg hover:bg-white/50"
@@ -329,6 +394,27 @@ export default function WorkspacePage() {
                                     className="flex-1 accent-blue-600"
                                 />
                                 <span className="text-sm text-gray-500">Hard</span>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                            <div className="flex items-center justify-between">
+                                <label htmlFor="depth">How in-depth:</label>
+                                <span className="font-mono text-sm text-gray-600">{depth} section{depth !== 1 ? "s" : ""}</span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <span className="text-sm text-gray-500">Quick</span>
+                                <input
+                                    id="depth"
+                                    type="range"
+                                    min={1}
+                                    max={10}
+                                    step={1}
+                                    value={depth}
+                                    onChange={(e) => setDepth(Number(e.target.value))}
+                                    className="flex-1 accent-blue-600"
+                                />
+                                <span className="text-sm text-gray-500">Deep dive</span>
                             </div>
                         </div>
 

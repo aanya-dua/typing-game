@@ -7,6 +7,9 @@ export interface PassageRequest {
     lengthChars?: number;
     focus?: string;
     questionDifficulty?: number; // 0 (easy) to 10 (hard)
+    numQuestions?: number; // defaults to 5
+    sectionIndex?: number; // 0-based, which section of a multi-section session
+    sectionCount?: number; // total sections in the session
 }
 
 export async function getPassage(request?: PassageRequest): Promise<Passage> {
@@ -40,6 +43,7 @@ export async function getNewQuestions(passage: Passage, request?: PassageRequest
             sourceText: request?.sourceText ?? passageText.replace(/\{\{|\}\}/g, ""),
             focus: request?.focus,
             questionDifficulty: request?.questionDifficulty,
+            numQuestions: request?.numQuestions ?? 5,
             passageText,
             previousQuestions: (passage.questions ?? []).map((q) => q.question),
         }),
