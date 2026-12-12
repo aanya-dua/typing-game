@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import type { PassageRequest } from "../api/getPassage";
-import ThemePicker from "../components/ThemePicker";
+import LevelBadge from "../components/LevelBadge";
 
 export default function CreatePage() {
     const [text, setText] = useState("");
@@ -40,8 +40,11 @@ export default function CreatePage() {
     return (
         <main className="relative z-10 mx-auto flex min-h-screen max-w-3xl flex-col gap-4 p-8">
             <div className="flex items-center justify-between">
-                <h1 className="text-3xl font-bold text-[var(--text)]">Paste your notes</h1>
-                <ThemePicker />
+                <div className="flex items-center gap-3">
+                    <Link to="/" className="text-sm text-[var(--accent-text)] hover:underline">&larr; Home</Link>
+                    <h1 className="text-3xl font-bold text-[var(--text)]">Paste your notes</h1>
+                </div>
+                <LevelBadge />
             </div>
             <input
                 type="file"

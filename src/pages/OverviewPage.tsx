@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import type { Booklet, BookletIcon } from "../types";
 import { passagesKey } from "../lib/passageStorage";
-import ThemePicker from "../components/ThemePicker";
+import LevelBadge from "../components/LevelBadge";
 import BookletIconComponent, { ICON_LIST } from "../components/BookletIcon";
 
 export default function OverviewPage() {
@@ -34,8 +34,11 @@ export default function OverviewPage() {
     return (
         <main className="relative z-10 min-h-screen p-10">
             <div className="mb-8 flex items-center justify-between">
-                <h1 className="text-3xl font-bold text-[var(--page-title)]">Your Booklets</h1>
-                <ThemePicker />
+                <div className="flex items-center gap-3">
+                    <Link to="/" className="text-sm text-[var(--accent-text)] hover:underline">&larr; Home</Link>
+                    <h1 className="text-3xl font-bold text-[var(--page-title)]">Your Booklets</h1>
+                </div>
+                <LevelBadge />
             </div>
 
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

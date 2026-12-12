@@ -5,8 +5,8 @@ import Character from "../components/Character";
 import { useTyping } from "../hooks/useTyping";
 import { getTarget, getBlankFlags } from "../lib/passageUtils";
 import { getSavedPassages } from "../lib/passageStorage";
-import ThemePicker from "../components/ThemePicker";
-import type { PassageLocationState, QuestionsLocationState } from "../types";
+import LevelBadge from "../components/LevelBadge";
+import type { PassageLocationState, QuestionsLocationState, ProgressLocationState } from "../types";
 
 // Stored as the selection when the user presses "I don't know". It never matches a choice,
 // so it counts as a wrong answer but no answer button turns red.
@@ -25,9 +25,15 @@ export default function QuestionsPage() {
     const thisPassage = currentIndex >= 0 ? bookletPassages[currentIndex] : undefined;
     const nextPassage = currentIndex >= 0 ? bookletPassages[currentIndex + 1] : undefined;
 
+    // Concept data passed from PassagePage
+    const concepts = state?.concepts;
+    const blankResults = state?.blankResults;
+    const blankConcepts = state?.blankConcepts;
+
     const [index, setIndex] = useState(0);
     const [selected, setSelected] = useState<string | null>(null);
     const [score, setScore] = useState(0);
+    const [questionResults, setQuestionResults] = useState<boolean[]>([]);
     const [finished, setFinished] = useState(false);
     const [focused, setFocused] = useState(false);
     const typingRef = useRef<HTMLDivElement>(null);
@@ -50,13 +56,31 @@ export default function QuestionsPage() {
 
     function handleChoice(choice: string) {
         setSelected(choice);
-        if (choice === current.answer) setScore((s) => s + 1);
+        const correct = choice === current.answer;
+        if (correct) setScore((s) => s + 1);
+        setQuestionResults((prev) => [...prev, correct]);
     }
 
     function handleNext() {
         reset();
         if (isLast) {
-            setFinished(true);
+            // If we have concept data, navigate to the progress page
+            if (concepts && concepts.length > 0 && bookletId && passageId) {
+                const progressState: ProgressLocationState = {
+                    concepts,
+                    blankConcepts: blankConcepts ?? [],
+                    questionConcepts: questions.map((q) => q.concepts ?? []),
+                    blankResults: blankResults ?? [],
+                    questionResults,
+                    bookletId,
+                    passageId,
+                    nextPassageId: nextPassage?.id,
+                    nextPassage: nextPassage?.passage,
+                };
+                navigate("/progress", { state: progressState });
+            } else {
+                setFinished(true);
+            }
         } else {
             setIndex((i) => i + 1);
             setSelected(null);
@@ -114,7 +138,7 @@ export default function QuestionsPage() {
                 </Link>
             </div>
             <div className="fixed top-4 right-4 z-20">
-                <ThemePicker />
+                <LevelBadge />
             </div>
 
             <h1 className="text-5xl font-bold text-[var(--text)]">Practice Questions</h1>

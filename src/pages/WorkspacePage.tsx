@@ -2,10 +2,11 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { PassageRequest } from "../api/getPassage";
 import { useLocalStorage } from "../hooks/useLocalStorage";
-import type { Booklet } from "../types";
+import type { Booklet, ConceptCard } from "../types";
 import type { PassageLocationState, SavedPassage } from "../types";
 import { passagesKey, generateSession, getPending, subscribePending, dismissPending } from "../lib/passageStorage";
-import ThemePicker from "../components/ThemePicker";
+import LevelBadge from "../components/LevelBadge";
+import { Award } from "lucide-react";
 
 
 const PASSAGE_MAX_WORDS = 3000;
@@ -32,6 +33,8 @@ export default function WorkspacePage() {
 
     const [sources, setSources] = useLocalStorage<Source[]>(`typing-game:sources:${id}`, []);
     const [passages, setPassages] = useLocalStorage<SavedPassage[]>(passagesKey(id ?? ""), []);
+    const [allCards] = useLocalStorage<ConceptCard[]>("typing-game:cards", []);
+    const bookletCardCount = allCards.filter((c) => c.bookletId === id).length;
     // Passages the AI is still writing (or that failed), shown as cards until they are saved
     const pending = useSyncExternalStore(subscribePending, () => getPending(id ?? ""));
     const [uploadError, setUploadError] = useState<string | null>(null);
@@ -208,9 +211,12 @@ export default function WorkspacePage() {
             {/* Left: sources */}
 
             <aside className="flex w-64 flex-col gap-3 border-r border-[var(--border)] bg-[var(--surface)] p-4">
-                <div className="flex items-center gap-4">
-                    <Link to="/booklets" className="text-sm text-[var(--accent-text)] whitespace-nowrap hover:underline">&larr; All booklets</Link>
-                    <div className="ml-auto"><ThemePicker /></div>
+                <div className="flex items-center gap-2">
+                    <Link to="/" className="text-sm text-[var(--accent-text)] whitespace-nowrap hover:underline">&larr; Home</Link>
+                    <Link to="/booklets" className="text-sm text-[var(--accent-text)] whitespace-nowrap hover:underline">All booklets</Link>
+                    <div className="ml-auto">
+                        <LevelBadge />
+                    </div>
                 </div>
                 <h2 className="text-center text-lg font-bold text-[var(--text)]">Uploads</h2>
 
@@ -501,6 +507,14 @@ export default function WorkspacePage() {
                             </button>
                         </div>
                     </div>
+                </div>
+            )}
+
+            {/* Card count badge */}
+            {bookletCardCount > 0 && (
+                <div className="fixed bottom-6 right-6 z-20 flex items-center gap-2 rounded-full bg-[var(--accent)] px-3 py-1.5 text-sm font-semibold text-[var(--on-accent)] shadow-[var(--shadow)]">
+                    <Award size={16} />
+                    {bookletCardCount} card{bookletCardCount !== 1 ? "s" : ""}
                 </div>
             )}
         </div>

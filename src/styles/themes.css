@@ -280,6 +280,152 @@
 }
 
 /* ───────────────────────────────────────────────
+   SUNSET (unlocks at level 2)
+   ─────────────────────────────────────────────── */
+
+[data-theme="sunset"] {
+  --bg: #ffd9c7;
+  --bg-image: linear-gradient(180deg, #ffd9c7, #ffcfd8 38%, #e8d3f7 72%, #d6d8fb);
+  --bg-size: 100% 100%;
+  background-attachment: fixed;
+  --surface: #fffaf7;
+  --surface2: #fff0ea;
+
+  --text: #3a1f4d;
+  --body: #4d2f60;
+  --muted: #8a6a94;
+  --faint: #c9b3c9;
+  --border: #f0d3d0;
+
+  --accent: #6b3fd4;
+  --accent-hover: #5a31b8;
+  --on-accent: #ffffff;
+  --accent-text: #5f35c4;
+
+  --btn: #6b3fd4;
+  --btn-hover: #5a31b8;
+  --on-btn: #ffffff;
+
+  --correct: #3a1f4d;
+  --wrong: #d92d4b;
+  --wrong-bg: #fde0e5;
+  --wrong-shadow: none;
+  --blank: var(--faint);
+  --hint: #c9a0d4;
+
+  --cursor: #6b3fd4;
+  --cursor-w: 2px;
+  --cursor-opacity: 1;
+  --blink: blink 1.3s ease-in-out infinite;
+
+  --radius: 14px;
+  --radius-lg: 24px;
+  --shadow: 0 12px 30px -14px rgba(120, 60, 140, 0.35);
+
+  --font: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --passage-size: 1.45rem;
+  --passage-lh: 1.9;
+
+  --correct-choice: var(--accent);
+  --accent-gradient: none;
+  --card-border: transparent;
+  --card-hover-text: inherit;
+  --question-counter: var(--muted);
+  --date-text: var(--faint);
+  --page-title: var(--text);
+}
+
+/* ───────────────────────────────────────────────
+   LO-FI (unlocks at level 3)
+   ─────────────────────────────────────────────── */
+
+[data-theme="lofi"] {
+  color-scheme: dark;
+
+  --bg: #151b2b;
+  --bg-image: linear-gradient(180deg, #141a2a, #1b2338 60%, #232c45);
+  --bg-size: 100% 100%;
+  --surface: #1c2438;
+  --surface2: #222c46;
+
+  --text: #e9e6f2;
+  --body: #d6d2e6;
+  --muted: #9a98b8;
+  --faint: #4f5878;
+  --border: #2f3a5a;
+
+  --accent: #ffb454;
+  --accent-hover: #f09d33;
+  --on-accent: #2a1a05;
+  --accent-text: #ffc27a;
+
+  --btn: #ffb454;
+  --btn-hover: #f09d33;
+  --on-btn: #2a1a05;
+
+  --correct: #e9e6f2;
+  --wrong: #ff7a85;
+  --wrong-bg: rgba(255, 122, 133, 0.22);
+  --wrong-shadow: none;
+  --blank: var(--faint);
+  --hint: #d4a872;
+
+  --cursor: #ffc27a;
+  --cursor-w: 2px;
+  --cursor-opacity: 1;
+  --blink: blink 1.5s ease-in-out infinite;
+
+  --radius: 12px;
+  --radius-lg: 18px;
+  --shadow: 0 12px 34px -16px rgba(0, 0, 0, 0.65);
+
+  --font: "Lexend", ui-sans-serif, system-ui, sans-serif;
+  --passage-size: 1.45rem;
+  --passage-lh: 1.95;
+
+  --correct-choice: var(--accent);
+  --accent-gradient: none;
+  --card-border: transparent;
+  --card-hover-text: inherit;
+  --question-counter: var(--muted);
+  --date-text: var(--faint);
+  --page-title: var(--text);
+}
+
+/* ───────────────────────────────────────────────
+   Lo-fi rain animation
+   ─────────────────────────────────────────────── */
+
+@keyframes rain-fall {
+  0% { transform: translateY(-100px) translateX(0) rotate(10deg); }
+  100% { transform: translateY(110vh) translateX(-20px) rotate(10deg); }
+}
+
+@keyframes lamp-pulse {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+
+@keyframes bokeh-fade {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.35; }
+}
+
+/* ───────────────────────────────────────────────
+   Sunset decoration animations
+   ─────────────────────────────────────────────── */
+
+@keyframes sun-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-16px); }
+}
+
+@keyframes cloud-drift {
+  0% { transform: translateX(-200px); }
+  100% { transform: translateX(calc(100vw + 200px)); }
+}
+
+/* ───────────────────────────────────────────────
    Apply background to html so decorations layer on top
    ─────────────────────────────────────────────── */
 
@@ -288,6 +434,16 @@
   background-image: var(--bg-image);
   background-size: var(--bg-size);
   min-height: 100vh;
+}
+
+/* ───────────────────────────────────────────────
+   Card celebration animation
+   ─────────────────────────────────────────────── */
+
+@keyframes card-pop {
+  0% { transform: scale(0.5); opacity: 0; }
+  60% { transform: scale(1.05); }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 /* ───────────────────────────────────────────────
