@@ -9,7 +9,7 @@ export default function HomePage() {
             </p>
             <Link
                 to="/booklets"
-                className="rounded-lg bg-blue-600 px-6 py-3 text-lg text-white hover:bg-blue-700"
+                className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
             >
                 Start
             </Link>

@@ -1,4 +1,5 @@
 import type { Passage } from "../types";
+import type { PracticeQuestion } from "../data/practiceQuestions";
 import { samplePassage } from "../data/samplePassage";
 
 export interface PassageRequest {
@@ -21,4 +22,31 @@ export async function getPassage(request?: PassageRequest): Promise<Passage> {
         throw new Error(body?.error ?? "Could not generate a passage.");
     }
     return (await res.json()) as Passage;
+}
+
+// Asks the AI for a fresh set of practice questions for a passage the user already has.
+// Without the original request (older saved passages), the passage itself is the source.
+export async function getNewQuestions(passage: Passage, request?: PassageRequest): Promise<PracticeQuestion[]> {
+    // The passage with its blanks marked the way the AI writes them, like {{velocity}}
+    const passageText = passage.segments
+        .map((s) => (s.type === "text" ? s.value : `{{${s.answer}}}`))
+        .join("");
+
+    const res = await fetch("/api/passage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            mode: "questions",
+            sourceText: request?.sourceText ?? passageText.replace(/\{\{|\}\}/g, ""),
+            focus: request?.focus,
+            questionDifficulty: request?.questionDifficulty,
+            passageText,
+            previousQuestions: (passage.questions ?? []).map((q) => q.question),
+        }),
+    });
+    if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error ?? "Could not make new questions.");
+    }
+    return ((await res.json()) as { questions: PracticeQuestion[] }).questions;
 }

@@ -3,9 +3,10 @@ type ResultsScreenProps = {
     wpm: number;
     onRetry: () => void;
     onGoToQuestions: () => void;
+    questionsLoading?: boolean; // new practice questions are still being made
 };
 
-export default function ResultsScreen({ accuracy, wpm, onRetry, onGoToQuestions }: ResultsScreenProps) {
+export default function ResultsScreen({ accuracy, wpm, onRetry, onGoToQuestions, questionsLoading }: ResultsScreenProps) {
     return (
         <div className="w-full max-w-sm rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
             <div className="flex justify-center gap-12">
@@ -27,9 +28,10 @@ export default function ResultsScreen({ accuracy, wpm, onRetry, onGoToQuestions 
                 </button>
                 <button
                     onClick={onGoToQuestions}
-                    className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+                    disabled={questionsLoading}
+                    className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-40"
                 >
-                    Go to practice questions
+                    {questionsLoading ? "Generating new questions..." : "Go to practice questions"}
                 </button>
             </div>
         </div>

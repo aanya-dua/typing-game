@@ -1,17 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { practiceQuestions, type PracticeQuestion } from "../data/practiceQuestions";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { practiceQuestions } from "../data/practiceQuestions";
 import Character from "../components/Character";
 import { useTyping } from "../hooks/useTyping";
 import { getTarget, getBlankFlags } from "../lib/passageUtils";
+import { getSavedPassages } from "../lib/passageStorage";
+import type { PassageLocationState, QuestionsLocationState } from "../types";
 
 // Stored as the selection when the user presses "I don't know". It never matches a choice,
 // so it counts as a wrong answer but no answer button turns red.
 const DONT_KNOW = "__dont_know__";
 
 export default function QuestionsPage() {
-    const state = useLocation().state as { questions?: PracticeQuestion[] } | null;
+    const navigate = useNavigate();
+    const state = useLocation().state as QuestionsLocationState | null;
     const questions = state?.questions ?? practiceQuestions;
+    const bookletId = state?.bookletId;
+    const passageId = state?.passageId;
+
+    // This passage and the one after it in the booklet (in the order they were created)
+    const bookletPassages = bookletId ? getSavedPassages(bookletId) : [];
+    const currentIndex = bookletPassages.findIndex((p) => p.id === passageId);
+    const thisPassage = currentIndex >= 0 ? bookletPassages[currentIndex] : undefined;
+    const nextPassage = currentIndex >= 0 ? bookletPassages[currentIndex + 1] : undefined;
 
     const [index, setIndex] = useState(0);
     const [selected, setSelected] = useState<string | null>(null);
@@ -59,6 +70,28 @@ export default function QuestionsPage() {
         setFinished(false);
     }
 
+    // Same passage again, with new questions made while the user retypes it.
+    // Without a saved passage (the sample), the same questions just start over.
+    function handleTryAgain() {
+        if (!thisPassage) {
+            handleRestart();
+            return;
+        }
+        const passageState: PassageLocationState = {
+            passage: thisPassage.passage,
+            bookletId,
+            passageId: thisPassage.id,
+            newQuestions: true,
+        };
+        navigate("/passage", { state: passageState });
+    }
+
+    function handleNextPassage() {
+        if (!nextPassage) return;
+        const passageState: PassageLocationState = { passage: nextPassage.passage, bookletId, passageId: nextPassage.id };
+        navigate("/passage", { state: passageState });
+    }
+
     function choiceColor(choice: string) {
         if (selected === null) return "bg-sky-200 hover:bg-sky-300";
         if (choice === current.answer) return "bg-green-300";
@@ -84,12 +117,23 @@ export default function QuestionsPage() {
                     <p className="text-2xl font-semibold text-blue-950">
                         You got {score} out of {questions.length} correct!
                     </p>
-                    <button
-                        onClick={handleRestart}
-                        className="rounded-lg bg-blue-600 px-6 py-3 text-lg text-white hover:bg-blue-700"
-                    >
-                        Try again
-                    </button>
+                    <div className="flex gap-3">
+                        <button
+                            onClick={handleTryAgain}
+                            className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+                        >
+                            Try again
+                        </button>
+                        {nextPassage && (
+                            <button
+                                onClick={handleNextPassage}
+                                className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+                            >
+                                Next
+                            </button>
+                        )}
+                    </div>
+                    {!nextPassage && <p className="text-2xl font-semibold text-blue-950">All done!</p>}
                 </>
             ) : (
                 <>
@@ -150,7 +194,7 @@ export default function QuestionsPage() {
                     {selected === null && (
                         <button
                             onClick={() => setSelected(DONT_KNOW)}
-                            className="rounded-lg bg-blue-600 px-6 py-3 text-lg text-white hover:bg-blue-700"
+                            className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
                         >
                             I don't know
                         </button>
@@ -159,7 +203,7 @@ export default function QuestionsPage() {
                     {canGoNext && (
                         <button
                             onClick={handleNext}
-                            className="rounded-lg bg-blue-600 px-6 py-3 text-lg text-white hover:bg-blue-700"
+                            className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
                         >
                             {isLast ? "See results" : "Next"}
                         </button>

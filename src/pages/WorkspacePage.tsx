@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { PassageRequest } from "../api/getPassage";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import type { Booklet } from "../types";
 import type { PassageLocationState, SavedPassage } from "../types";
-import { passagesKey } from "../lib/passageStorage";
+import { passagesKey, generatePassage, getPending, subscribePending, dismissPending } from "../lib/passageStorage";
 
 
 const PASSAGE_MAX_WORDS = 3000;
@@ -31,6 +31,8 @@ export default function WorkspacePage() {
 
     const [sources, setSources] = useLocalStorage<Source[]>(`typing-game:sources:${id}`, []);
     const [passages, setPassages] = useLocalStorage<SavedPassage[]>(passagesKey(id ?? ""), []);
+    // Passages the AI is still writing (or that failed), shown as cards until they are saved
+    const pending = useSyncExternalStore(subscribePending, () => getPending(id ?? ""));
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [reading, setReading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -72,9 +74,11 @@ export default function WorkspacePage() {
             sourceText,
             lengthChars: SIZE_CHARS[size],
             focus: instructions.trim() || undefined,
+            questionDifficulty: difficulty,
         };
-        const state: PassageLocationState = { request, bookletId: id, size };
-        navigate("/passage", { state });
+        // Generate in the background and stay here; the passage appears as a card when it's ready
+        if (id) generatePassage(id, request, size);
+        setShowModal(false);
     }
 
 
@@ -148,7 +152,7 @@ export default function WorkspacePage() {
     }
 
     function openPassage(p: SavedPassage) {
-        const state: PassageLocationState = { passage: p.passage, bookletId: id };
+        const state: PassageLocationState = { passage: p.passage, bookletId: id, passageId: p.id };
         navigate("/passage", { state });
     }
 
@@ -227,9 +231,28 @@ export default function WorkspacePage() {
 
             {/* Middle: passages */}
             <main className="flex flex-1 flex-col gap-6 p-8">
-                {passages.length === 0 && (
+                {passages.length === 0 && pending.length === 0 && (
                     <p className="text-gray-500">No passages yet. Create your first one below.</p>
                 )}
+                {[...pending].reverse().map((p) => (
+                    <div key={p.id} className="relative rounded-3xl bg-blue-200 p-8">
+                        {p.error && (
+                            <button
+                                onClick={() => dismissPending(id ?? "", p.id)}
+                                className="absolute top-3 right-4 text-gray-500 hover:text-red-600"
+                                aria-label="Dismiss"
+                            >
+                                x
+                            </button>
+                        )}
+                        <p className="text-lg font-semibold text-blue-900">
+                            {p.error ? "Could not create this passage" : "Generating..."}
+                        </p>
+                        <p className={`text-sm ${p.error ? "text-red-600" : "text-blue-800"}`}>
+                            {p.error ?? p.size}
+                        </p>
+                    </div>
+                ))}
                 {[...passages].reverse().map((p) => (
                     <div
                         key={p.id}

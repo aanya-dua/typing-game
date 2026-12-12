@@ -56,7 +56,7 @@ export default function CreatePage() {
             <button
                 onClick={handleGenerate}
                 disabled={!ready}
-                className="self-start rounded-lg bg-blue-600 px-6 py-3 text-white hover:bg-blue-700 disabled:opacity-40"
+                className="self-start rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-40"
             >
                 Generate passage
             </button>

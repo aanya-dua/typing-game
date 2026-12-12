@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { getPassage } from "../api/getPassage";
+import { getPassage, getNewQuestions } from "../api/getPassage";
 import type { PassageRequest } from "../api/getPassage";
 import type { Passage as PassageData, Segment } from "../types";
 import Passage from "../components/Passage";
@@ -10,8 +10,8 @@ import { getAccuracy, getCorrectCount, getWpm } from "../lib/scoring";
 import { useTyping } from "../hooks/useTyping";
 import LoadingScreen from "../components/LoadingScreen";
 import HintBar from "../components/HintBar";
-import type { PassageLocationState } from "../types";
-import { addSavedPassage } from "../lib/passageStorage";
+import type { PassageLocationState, QuestionsLocationState } from "../types";
+import { addSavedPassage, getSavedPassages, saveNewQuestions } from "../lib/passageStorage";
 
 export default function PassagePage() {
     const navigate = useNavigate();
@@ -20,8 +20,14 @@ export default function PassagePage() {
     const savedPassage = state?.passage;
     const bookletId = state?.bookletId;
     const size = state?.size;
+    const passageId = state?.passageId;
+    const wantsNewQuestions = Boolean(state?.newQuestions && savedPassage && bookletId && passageId);
 
     const [passage, setPassage] = useState<PassageData | null>(savedPassage ?? null);
+    // "loading" while new practice questions are being made after "Try again"
+    const [questionsStatus, setQuestionsStatus] = useState<"ready" | "loading" | "failed">(
+        wantsNewQuestions ? "loading" : "ready",
+    );
     const [error, setError] = useState<string | null>(null);
     const [focused, setFocused] = useState(false);
     // The review round (null = first round): only the sentences with missed blanks,
@@ -40,9 +46,9 @@ export default function PassagePage() {
                 if (cancelled) return;
                 setPassage(p);
                 if (request && bookletId && size) {
-                    addSavedPassage(bookletId, p, size);
+                    const saved = addSavedPassage(bookletId, p, size, request);
                     // swap the request for the saved passage, so a refresh doesn't generate again
-                    navigate("/passage", { replace: true, state: { passage: p, bookletId } });
+                    navigate("/passage", { replace: true, state: { passage: p, bookletId, passageId: saved.id } });
                 }
             })
             .catch((e: Error) => {
@@ -52,6 +58,25 @@ export default function PassagePage() {
             cancelled = true;
         };
     }, [request, savedPassage]);
+
+    // After "Try again": make new practice questions while the user retypes the same passage
+    useEffect(() => {
+        if (!wantsNewQuestions || !savedPassage || !bookletId || !passageId) return;
+        const saved = getSavedPassages(bookletId).find((p) => p.id === passageId);
+        getNewQuestions(savedPassage, saved?.request)
+            .then((questions) => {
+                // Saved even if the user has left this page, so the booklet has them next time
+                saveNewQuestions(bookletId, passageId, questions);
+                const updated = { ...savedPassage, questions };
+                setPassage(updated);
+                setQuestionsStatus("ready");
+                // a refresh now shows the new questions instead of asking for more
+                navigate("/passage", { replace: true, state: { passage: updated, bookletId, passageId } });
+            })
+            .catch(() => setQuestionsStatus("failed")); // keep the previous questions
+        // runs once, when the page opens
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const segments = review?.segments ?? passage?.segments;
     const isReview = review !== null;
@@ -112,7 +137,9 @@ export default function PassagePage() {
     }
 
     function goToQuestions() {
-        navigate("/questions", { state: { questions: passage?.questions } });
+        if (questionsStatus === "loading") return;
+        const questionsState: QuestionsLocationState = { questions: passage?.questions, bookletId, passageId };
+        navigate("/questions", { state: questionsState });
     }
 
     if (error) return <p className="p-8">{error}</p>;
@@ -135,14 +162,15 @@ export default function PassagePage() {
 
             <button
                 onClick={goToQuestions}
-                className="fixed top-4 right-4 rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+                disabled={questionsStatus === "loading"}
+                className="fixed top-4 right-4 rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-40"
             >
-                Skip to practice questions
+                {questionsStatus === "loading" ? "Generating new questions..." : "Skip to practice questions"}
             </button>
             {bookletId && (
                 <Link
                     to={`/booklet/${bookletId}`}
-                    className="fixed top-4 left-4 rounded-lg bg-white px-4 py-2 text-blue-700 hover:bg-blue-50"
+                    className="fixed top-4 left-4 rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
                 >
                     &larr; Back to booklet
                 </Link>
@@ -173,7 +201,19 @@ export default function PassagePage() {
             )}
 
             {isComplete && (
-                <ResultsScreen accuracy={accuracy} wpm={wpm} onRetry={handleRetry} onGoToQuestions={goToQuestions} />
+                <ResultsScreen
+                    accuracy={accuracy}
+                    wpm={wpm}
+                    onRetry={handleRetry}
+                    onGoToQuestions={goToQuestions}
+                    questionsLoading={questionsStatus === "loading"}
+                />
+            )}
+
+            {questionsStatus === "failed" && (
+                <p className="text-center text-gray-500">
+                    Couldn't make new questions, so you'll get the previous ones.
+                </p>
             )}
 
             {activeBlank && (

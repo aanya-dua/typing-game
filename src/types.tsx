@@ -26,6 +26,7 @@ export interface SavedPassage {
     size: PassageSize;
     createdAt: number;
     passage: Passage; // includes its questions
+    request?: PassageRequest; // the sources and settings it was made from (missing on older passages)
 }
 
 // what the booklet page hands to /passage
@@ -34,4 +35,13 @@ export interface PassageLocationState {
     passage?: Passage; // or: open this already-saved passage
     bookletId?: string; // where to save it / go back to
     size?: PassageSize;
+    passageId?: string; // which saved passage this is
+    newQuestions?: boolean; // make new practice questions for it while the user types
+}
+
+// what the passage page hands to /questions
+export interface QuestionsLocationState {
+    questions?: PracticeQuestion[];
+    bookletId?: string;
+    passageId?: string;
 }
