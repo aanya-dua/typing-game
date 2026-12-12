@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { PassageRequest } from "../api/getPassage";
+import ThemePicker from "../components/ThemePicker";
 
 export default function CreatePage() {
     const [text, setText] = useState("");
@@ -37,26 +38,29 @@ export default function CreatePage() {
     }
 
     return (
-        <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-4 p-8">
-            <h1 className="text-3xl font-bold">Paste your notes</h1>
+        <main className="relative z-10 mx-auto flex min-h-screen max-w-3xl flex-col gap-4 p-8">
+            <div className="flex items-center justify-between">
+                <h1 className="text-3xl font-bold text-[var(--text)]">Paste your notes</h1>
+                <ThemePicker />
+            </div>
             <input
                 type="file"
                 accept=".pdf,.txt"
                 onChange={handleFile}
-                className="text-sm text-gray-600 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-white hover:file:bg-blue-700"
+                className="text-sm text-[var(--muted)] file:mr-4 file:rounded-[var(--radius)] file:border-0 file:bg-[var(--btn)] file:px-4 file:py-2 file:text-[var(--on-btn)]"
             />
-            {reading && <p className="text-gray-500">Reading file...</p>}
-            {fileError && <p className="text-red-600">{fileError}</p>}
+            {reading && <p className="text-[var(--muted)]">Reading file...</p>}
+            {fileError && <p className="text-[var(--wrong)]">{fileError}</p>}
             <textarea
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Paste the material you want to study..."
-                className="h-72 w-full rounded-2xl border-2 border-gray-200 p-4 outline-none focus:border-blue-400"
+                className="h-72 w-full rounded-[var(--radius-lg)] border-2 border-[var(--border)] bg-[var(--surface)] p-4 text-[var(--body)] outline-none focus:border-[var(--accent-text)]"
             />
             <button
                 onClick={handleGenerate}
                 disabled={!ready}
-                className="self-start rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-40"
+                className="self-start rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)] disabled:opacity-40"
             >
                 Generate passage
             </button>

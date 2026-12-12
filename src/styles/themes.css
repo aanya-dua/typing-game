@@ -1,0 +1,299 @@
+/* ───────────────────────────────────────────────
+   Shared keyframes
+   ─────────────────────────────────────────────── */
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* ───────────────────────────────────────────────
+   MINIMAL (default)
+   ─────────────────────────────────────────────── */
+
+[data-theme="minimal"] {
+  --bg: #efece7;
+  --bg-image: radial-gradient(#d3cdc2 1px, transparent 1px);
+  --bg-size: 22px 22px;
+  --surface: #ffffff;
+  --surface2: #f7f5f2;
+
+  --text: #171717;
+  --body: #262626;
+  --muted: #737373;
+  --faint: #bdbdbd;
+  --border: #dcd7cf;
+
+  --accent: #8a5a3c;
+  --accent-hover: #724a30;
+  --on-accent: #ffffff;
+  --accent-text: #8a5a3c;
+
+  --btn: #171717;
+  --btn-hover: #3b3b3b;
+  --on-btn: #ffffff;
+
+  --correct: #171717;
+  --wrong: #b42318;
+  --wrong-bg: #fdecea;
+  --wrong-shadow: none;
+  --blank: var(--faint);
+
+  --cursor: #171717;
+  --cursor-w: 2px;
+  --cursor-opacity: 1;
+  --blink: blink 1.8s step-end infinite;
+
+  --radius: 10px;
+  --radius-lg: 14px;
+  --shadow: none;
+
+  --font: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --passage-size: 1.5rem;
+  --passage-lh: 1.95;
+
+  --correct-choice: var(--accent);
+  --accent-gradient: none;
+  --card-border: var(--border);
+  --card-hover-text: inherit;
+  --question-counter: var(--muted);
+  --date-text: var(--faint);
+  --page-title: var(--text);
+}
+
+/* ───────────────────────────────────────────────
+   OCEAN
+   ─────────────────────────────────────────────── */
+
+[data-theme="ocean"] {
+  --bg: #e3f6fa;
+  --bg-image: linear-gradient(160deg, #e9f9fc, #d3eef7 55%, #c9e8f3);
+  --bg-size: 200% 200%;
+  --surface: #ffffff;
+  --surface2: #eef9fc;
+
+  --text: #0b3a53;
+  --body: #1e4a63;
+  --muted: #5a7f94;
+  --faint: #9bb8c8;
+  --border: #c3dfe9;
+
+  --accent: #0b8f8a;
+  --accent-hover: #087a76;
+  --on-accent: #ffffff;
+  --accent-text: #087a76;
+
+  --btn: #0b8f8a;
+  --btn-hover: #087a76;
+  --on-btn: #ffffff;
+
+  --correct: #0b3a53;
+  --wrong: #c92a2a;
+  --wrong-bg: #fde4e4;
+  --wrong-shadow: none;
+  --blank: var(--faint);
+
+  --cursor: #0b8f8a;
+  --cursor-w: 2px;
+  --cursor-opacity: 1;
+  --blink: blink 1.3s ease-in-out infinite;
+
+  --radius: 14px;
+  --radius-lg: 22px;
+  --shadow: 0 10px 28px -14px rgba(14, 90, 120, 0.35);
+
+  --font: "Nunito", ui-sans-serif, system-ui, sans-serif;
+  --passage-size: 1.6rem;
+  --passage-lh: 1.9;
+
+  --correct-choice: var(--accent);
+  --accent-gradient: linear-gradient(135deg, #0b8f8a, #38bdf8);
+  --card-border: transparent;
+  --card-hover-text: inherit;
+  --question-counter: var(--muted);
+  --date-text: var(--faint);
+  --page-title: var(--text);
+}
+
+/* ───────────────────────────────────────────────
+   PAPER
+   ─────────────────────────────────────────────── */
+
+[data-theme="paper"] {
+  --bg: #f3ecdc;
+  --bg-image: none;
+  --bg-size: auto;
+  --surface: #fbf6ea;
+  --surface2: #f0e7d2;
+
+  --text: #2b2118;
+  --body: #3a2e22;
+  --muted: #857560;
+  --faint: #bfae92;
+  --border: #d8ccb0;
+
+  --accent: #b3473b;
+  --accent-hover: #9a3b30;
+  --on-accent: #ffffff;
+  --accent-text: #b3473b;
+
+  --btn: #b3473b;
+  --btn-hover: #9a3b30;
+  --on-btn: #ffffff;
+
+  --correct: #2b2118;
+  --wrong: #b3473b;
+  --wrong-bg: #f4d9d3;
+  --wrong-shadow: none;
+  --blank: var(--faint);
+
+  --cursor: #2b2118;
+  --cursor-w: 2px;
+  --cursor-opacity: 1;
+  --blink: blink 1.4s ease-in-out infinite;
+
+  --radius: 6px;
+  --radius-lg: 8px;
+  --shadow: 0 1px 0 rgba(43, 33, 24, 0.06), 0 8px 20px -10px rgba(43, 33, 24, 0.25);
+
+  --font: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --passage-size: 1.65rem;
+  --passage-lh: 1.9;
+
+  --correct-choice: #7a4f2a;
+  --accent-gradient: none;
+  --card-border: var(--border);
+  --card-hover-text: inherit;
+  --question-counter: var(--muted);
+  --date-text: var(--faint);
+  --page-title: var(--text);
+}
+
+/* ───────────────────────────────────────────────
+   TERMINAL
+   ─────────────────────────────────────────────── */
+
+[data-theme="terminal"] {
+  color-scheme: dark;
+
+  --bg: #1e1e1e;
+  --bg-image: none;
+  --bg-size: auto;
+  --surface: #252526;
+  --surface2: #2d2d30;
+
+  --text: #d4d4d4;
+  --body: #cccccc;
+  --muted: #858585;
+  --faint: #5a5a5a;
+  --border: #3c3c3c;
+
+  --accent: #7a3fb8;
+  --accent-hover: #9150d4;
+  --on-accent: #ffffff;
+  --accent-text: #c586c0;
+
+  --btn: #7a3fb8;
+  --btn-hover: #9150d4;
+  --on-btn: #ffffff;
+
+  --correct: #d4d4d4;
+  --wrong: #f44747;
+  --wrong-bg: rgba(244, 71, 71, 0.22);
+  --wrong-shadow: inset 0 -2px 0 #f44747;
+  --blank: #dcdcaa;
+
+  --cursor: #a8a8a8;
+  --cursor-w: 0.62em;
+  --cursor-opacity: 0.45;
+  --blink: blink 1.05s steps(1) infinite;
+
+  --radius: 2px;
+  --radius-lg: 3px;
+  --shadow: none;
+
+  --font: "JetBrains Mono", ui-monospace, monospace;
+  --passage-size: 1.25rem;
+  --passage-lh: 1.9;
+
+  --correct-choice: #6a9955;
+  --accent-gradient: none;
+  --card-border: transparent;
+  --card-hover-text: #ce9178;
+  --question-counter: #ce9178;
+  --date-text: #b5cea8;
+  --page-title: #c586c0;
+
+  --term-blue: #569cd6;
+  --term-green: #6a9955;
+  --term-green-text: #b5cea8;
+  --term-orange: #ce9178;
+}
+
+/* ───────────────────────────────────────────────
+   Terminal-specific character styles
+   ─────────────────────────────────────────────── */
+
+[data-theme="terminal"] .char-wrong {
+  color: var(--text) !important;
+  box-shadow: var(--wrong-shadow);
+}
+
+[data-theme="terminal"] .char-blank {
+  color: var(--blank);
+}
+
+[data-theme="terminal"] .char-blank-correct {
+  color: var(--blank) !important;
+}
+
+/* ───────────────────────────────────────────────
+   Ocean gradient drift
+   ─────────────────────────────────────────────── */
+
+@keyframes ocean-drift {
+  0%, 100% { background-position: 0% 40%; }
+  50% { background-position: 100% 60%; }
+}
+
+[data-theme="ocean"] .ocean-bg {
+  animation: ocean-drift 26s ease-in-out infinite;
+}
+
+/* ───────────────────────────────────────────────
+   Ocean wave animations
+   ─────────────────────────────────────────────── */
+
+@keyframes wave-move {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes bubble-rise {
+  0% { transform: translateY(100vh) translateX(0); opacity: 0.6; }
+  50% { opacity: 0.4; }
+  100% { transform: translateY(-40px) translateX(20px); opacity: 0; }
+}
+
+/* ───────────────────────────────────────────────
+   Apply background to html so decorations layer on top
+   ─────────────────────────────────────────────── */
+
+[data-theme] {
+  background-color: var(--bg);
+  background-image: var(--bg-image);
+  background-size: var(--bg-size);
+  min-height: 100vh;
+}
+
+/* ───────────────────────────────────────────────
+   Reduced motion
+   ─────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

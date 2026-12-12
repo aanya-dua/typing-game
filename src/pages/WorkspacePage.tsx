@@ -5,6 +5,7 @@ import { useLocalStorage } from "../hooks/useLocalStorage";
 import type { Booklet } from "../types";
 import type { PassageLocationState, SavedPassage } from "../types";
 import { passagesKey, generateSession, getPending, subscribePending, dismissPending } from "../lib/passageStorage";
+import ThemePicker from "../components/ThemePicker";
 
 
 const PASSAGE_MAX_WORDS = 3000;
@@ -195,36 +196,37 @@ export default function WorkspacePage() {
 
     if (!booklet) {
         return (
-            <main className="p-8">
+            <main className="p-8 text-[var(--body)]">
                 <p>Booklet not found.</p>
-                <Link to="/booklets" className="text-blue-700 hover:underline">Back to booklets</Link>
+                <Link to="/booklets" className="text-[var(--accent-text)] hover:underline">Back to booklets</Link>
             </main>
         );
     }
 
     return (
-        <div className="flex min-h-screen bg-sky-100">
+        <div className="relative z-10 flex min-h-screen">
             {/* Left: sources */}
 
-            <aside className="flex w-64 flex-col gap-3 border-r border-gray-300 bg-white p-4">
+            <aside className="flex w-64 flex-col gap-3 border-r border-[var(--border)] bg-[var(--surface)] p-4">
                 <div className="flex items-center gap-4">
-                    <Link to="/booklets" className="text-blue-700 hover:underline">&larr; All booklets</Link>
+                    <Link to="/booklets" className="text-sm text-[var(--accent-text)] whitespace-nowrap hover:underline">&larr; All booklets</Link>
+                    <div className="ml-auto"><ThemePicker /></div>
                 </div>
-                <h2 className="text-center text-lg font-bold">Uploads</h2>
+                <h2 className="text-center text-lg font-bold text-[var(--text)]">Uploads</h2>
 
                 <div className="flex flex-col gap-2 overflow-y-auto">
                     {sources.length === 0 && (
-                        <p className="text-center text-sm text-gray-400">No sources yet</p>
+                        <p className="text-center text-sm text-[var(--muted)]">No sources yet</p>
                     )}
                     {sources.map((s) => (
-                        <div key={s.id} className="flex items-center justify-between gap-2 rounded-lg border border-gray-300 px-3 py-2">
+                        <div key={s.id} className="flex items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--border)] px-3 py-2">
                             <div className="min-w-0">
-                                <p className="truncate text-sm">{s.name}</p>
-                                <p className="text-xs text-gray-500">{s.words.toLocaleString()} words</p>
+                                <p className="truncate text-sm text-[var(--body)]">{s.name}</p>
+                                <p className="text-xs text-[var(--muted)]">{s.words.toLocaleString()} words</p>
                             </div>
                             <button
                                 onClick={() => removeSource(s.id)}
-                                className="text-gray-400 hover:text-red-600"
+                                className="text-[var(--muted)] hover:text-[var(--wrong)]"
                                 aria-label={`Remove ${s.name}`}
                             >
                                 x
@@ -234,19 +236,19 @@ export default function WorkspacePage() {
                 </div>
 
                 <div className="mt-auto flex flex-col gap-2">
-                    {reading && <p className="text-xs text-gray-500">Reading file...</p>}
-                    {uploadError && <p className="text-xs text-red-600">{uploadError}</p>}
-                    <p className="text-xs text-gray-500">Pages: {pagesUsed}/{maxPages} max</p>
+                    {reading && <p className="text-xs text-[var(--muted)]">Reading file...</p>}
+                    {uploadError && <p className="text-xs text-[var(--wrong)]">{uploadError}</p>}
+                    <p className="text-xs text-[var(--muted)]">Pages: {pagesUsed}/{maxPages} max</p>
                     <button
                         onClick={() => setShowTextModal(true)}
                         disabled={wordsLeft <= 0}
-                        className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-40"
+                        className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)] disabled:opacity-40"
                     >
                         Add Text
                     </button>
                     <button
                         onClick={() => fileInputRef.current?.click()}
-                        className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+                        className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
                     >
                         Upload Source
                     </button>
@@ -265,25 +267,25 @@ export default function WorkspacePage() {
             {/* Middle: passages */}
             <main className="flex flex-1 flex-col gap-6 p-8">
                 {passages.length === 0 && pending.length === 0 && (
-                    <p className="text-gray-500">No passages yet. Create your first one below.</p>
+                    <p className="text-[var(--muted)]">No passages yet. Create your first one below.</p>
                 )}
                 {[...pending].reverse().map((p) => (
-                    <div key={p.id} className="relative rounded-3xl bg-blue-200 p-8">
+                    <div key={p.id} className="relative rounded-[var(--radius-lg)] bg-[var(--surface2)] p-8">
                         {p.error && (
                             <button
                                 onClick={() => dismissPending(id ?? "", p.id)}
-                                className="absolute top-3 right-4 text-gray-500 hover:text-red-600"
+                                className="absolute top-3 right-4 text-[var(--muted)] hover:text-[var(--wrong)]"
                                 aria-label="Dismiss"
                             >
                                 x
                             </button>
                         )}
-                        <p className="text-lg font-semibold text-blue-900">
+                        <p className="text-lg font-semibold text-[var(--text)]">
                             {p.error
                                 ? (p.depth ? "Some sections could not be created" : "Could not create this passage")
                                 : (p.depth ? `Generating study session... ${p.completed ?? 0}/${p.total} sections ready` : "Generating...")}
                         </p>
-                        <p className={`text-sm ${p.error ? "text-red-600" : "text-blue-800"}`}>
+                        <p className={`text-sm ${p.error ? "text-[var(--wrong)]" : "text-[var(--body)]"}`}>
                             {p.error ?? p.size}
                         </p>
                     </div>
@@ -293,32 +295,32 @@ export default function WorkspacePage() {
                         <div
                             key={group.passage.id}
                             onClick={() => openPassage(group.passage)}
-                            className="relative cursor-pointer rounded-3xl bg-blue-200 p-8 transition-colors duration-150 hover:bg-blue-300"
+                            className="relative cursor-pointer rounded-[var(--radius-lg)] border border-[var(--card-border)] bg-[var(--surface2)] p-8 shadow-[var(--shadow)] transition-colors duration-150 hover:brightness-95"
                         >
                             <button
                                 onClick={(e) => { e.stopPropagation(); deletePassage(group.passage.id); }}
-                                className="absolute top-3 right-4 text-gray-500 hover:text-red-600"
+                                className="absolute top-3 right-4 text-[var(--muted)] hover:text-[var(--wrong)]"
                                 aria-label={`Delete ${group.passage.name}`}
                             >
                                 x
                             </button>
-                            <p className="text-lg font-semibold text-blue-900">{group.passage.name}</p>
-                            <p className="text-sm text-blue-800">
+                            <p className="text-lg font-semibold text-[var(--text)]">{group.passage.name}</p>
+                            <p className="text-sm text-[var(--faint)]">
                                 {group.passage.size} - {new Date(group.passage.createdAt).toLocaleDateString()}
                             </p>
                         </div>
                     ) : (
-                        <div key={group.sessionId} className="rounded-3xl bg-blue-200 p-6">
+                        <div key={group.sessionId} className="rounded-[var(--radius-lg)] border border-[var(--card-border)] bg-[var(--surface2)] p-6 shadow-[var(--shadow)]">
                             <div className="mb-3 flex items-center justify-between">
                                 <div>
-                                    <p className="text-lg font-semibold text-blue-900">{group.passages[0].name}</p>
-                                    <p className="text-sm text-blue-800">
+                                    <p className="text-lg font-semibold text-[var(--text)]">{group.passages[0].name}</p>
+                                    <p className="text-sm text-[var(--faint)]">
                                         {group.passages.length} sections · {group.passages[0].size} - {new Date(group.passages[0].createdAt).toLocaleDateString()}
                                     </p>
                                 </div>
                                 <button
                                     onClick={() => group.passages.forEach((p) => deletePassage(p.id))}
-                                    className="text-gray-500 hover:text-red-600"
+                                    className="text-[var(--muted)] hover:text-[var(--wrong)]"
                                     aria-label="Delete session"
                                 >
                                     x
@@ -329,9 +331,9 @@ export default function WorkspacePage() {
                                     <div
                                         key={p.id}
                                         onClick={() => openPassage(p)}
-                                        className="cursor-pointer rounded-2xl bg-blue-100 px-5 py-3 transition-colors duration-150 hover:bg-blue-50"
+                                        className="cursor-pointer rounded-[var(--radius)] bg-[var(--surface)] px-5 py-3 transition-colors duration-150 hover:brightness-95"
                                     >
-                                        <p className="text-sm font-medium text-blue-900">
+                                        <p className="text-sm font-medium text-[var(--text)]">
                                             Section {(p.sectionIndex ?? 0) + 1}: {p.name}
                                         </p>
                                     </div>
@@ -342,32 +344,32 @@ export default function WorkspacePage() {
                 )}
                 <button
                     onClick={() => setShowModal(true)}
-                    className="rounded-3xl border-2 border-dashed border-gray-400 p-10 text-center text-lg hover:bg-white/50"
+                    className="rounded-[var(--radius-lg)] border-2 border-dashed border-[var(--border)] p-10 text-center text-lg text-[var(--muted)] hover:bg-[var(--surface)]"
                 >
                     + Create New Passage
                 </button>
             </main>
 
             {/* Right: summary */}
-            <aside className="w-72 border-l border-gray-300 bg-white p-4">
-                <h2 className="mb-3 text-center text-lg font-bold">AI Summary</h2>
-                <div className="h-64 rounded-2xl border-2 border-gray-300 bg-sky-50 p-4 text-sm text-gray-500">
+            <aside className="w-72 border-l border-[var(--border)] bg-[var(--surface)] p-4">
+                <h2 className="mb-3 text-center text-lg font-bold text-[var(--text)]">AI Summary</h2>
+                <div className="h-64 rounded-[var(--radius-lg)] border-2 border-[var(--border)] bg-[var(--surface2)] p-4 text-sm text-[var(--muted)]">
                     (summary here)
                 </div>
-                <h2 className="mt-6 text-center text-lg font-bold">Useful Links</h2>
+                <h2 className="mt-6 text-center text-lg font-bold text-[var(--text)]">Useful Links</h2>
             </aside>
 
             {showModal && (
-                <div className="fixed inset-0 flex items-center justify-center bg-black/30">
-                    <div className="relative flex max-h-[90vh] w-[36rem] max-w-[90vw] flex-col gap-4 overflow-y-auto rounded-3xl border-2 border-gray-300 bg-white p-8">
+                <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/30">
+                    <div className="relative flex max-h-[90vh] w-[36rem] max-w-[90vw] flex-col gap-4 overflow-y-auto rounded-[var(--radius-lg)] border-2 border-[var(--border)] bg-[var(--surface)] p-8">
                         <button
                             onClick={() => navigate("/passage")}
-                            className="absolute top-4 right-4 rounded-lg border border-gray-300 px-3 py-1 text-xs text-gray-600 hover:bg-gray-100"
+                            className="absolute top-4 right-4 rounded-[var(--radius)] border border-[var(--border)] px-3 py-1 text-xs text-[var(--muted)] hover:bg-[var(--surface2)]"
                         >
                             Use sample passage
                         </button>
-                        <h2 className="text-center text-xl font-bold">Create New Passage</h2>
-                        <div className="flex items-center gap-4">
+                        <h2 className="text-center text-xl font-bold text-[var(--text)]">Create New Passage</h2>
+                        <div className="flex items-center gap-4 text-[var(--body)]">
                             <span>Size:</span>
                             {(["short", "medium", "long"] as Size[]).map((s) => (
                                 <label key={s} className="flex items-center gap-1">
@@ -377,12 +379,12 @@ export default function WorkspacePage() {
                         </div>
 
                         <div className="flex flex-col gap-2">
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between text-[var(--body)]">
                                 <label htmlFor="difficulty">Question difficulty:</label>
-                                <span className="font-mono text-sm text-gray-600">{difficulty.toFixed(1)} / 10</span>
+                                <span className="text-sm text-[var(--muted)]">{difficulty.toFixed(1)} / 10</span>
                             </div>
                             <div className="flex items-center gap-3">
-                                <span className="text-sm text-gray-500">Easy</span>
+                                <span className="text-sm text-[var(--muted)]">Easy</span>
                                 <input
                                     id="difficulty"
                                     type="range"
@@ -391,19 +393,19 @@ export default function WorkspacePage() {
                                     step={0.1}
                                     value={difficulty}
                                     onChange={(e) => setDifficulty(Number(e.target.value))}
-                                    className="flex-1 accent-blue-600"
+                                    className="flex-1 accent-[var(--accent)]"
                                 />
-                                <span className="text-sm text-gray-500">Hard</span>
+                                <span className="text-sm text-[var(--muted)]">Hard</span>
                             </div>
                         </div>
 
                         <div className="flex flex-col gap-2">
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between text-[var(--body)]">
                                 <label htmlFor="depth">How in-depth:</label>
-                                <span className="font-mono text-sm text-gray-600">{depth} section{depth !== 1 ? "s" : ""}</span>
+                                <span className="text-sm text-[var(--muted)]">{depth} section{depth !== 1 ? "s" : ""}</span>
                             </div>
                             <div className="flex items-center gap-3">
-                                <span className="text-sm text-gray-500">Quick</span>
+                                <span className="text-sm text-[var(--muted)]">Quick</span>
                                 <input
                                     id="depth"
                                     type="range"
@@ -412,51 +414,51 @@ export default function WorkspacePage() {
                                     step={1}
                                     value={depth}
                                     onChange={(e) => setDepth(Number(e.target.value))}
-                                    className="flex-1 accent-blue-600"
+                                    className="flex-1 accent-[var(--accent)]"
                                 />
-                                <span className="text-sm text-gray-500">Deep dive</span>
+                                <span className="text-sm text-[var(--muted)]">Deep dive</span>
                             </div>
                         </div>
 
                         <div className="flex flex-col gap-2">
-                            <span>Sources to use:</span>
+                            <span className="text-[var(--body)]">Sources to use:</span>
                             {sources.length === 0 && (
-                                <p className="text-sm text-gray-400">Add a source in the sidebar first.</p>
+                                <p className="text-sm text-[var(--muted)]">Add a source in the sidebar first.</p>
                             )}
                             {sources.map((s) => (
-                                <label key={s.id} className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2">
+                                <label key={s.id} className="flex items-center gap-2 rounded-[var(--radius)] border border-[var(--border)] px-3 py-2">
                                     <input type="checkbox" checked={selectedIds.includes(s.id)} onChange={() => toggleSource(s.id)} />
-                                    <span className="min-w-0 flex-1 truncate text-sm">{s.name}</span>
-                                    <span className="text-xs text-gray-500">{s.words.toLocaleString()} words</span>
+                                    <span className="min-w-0 flex-1 truncate text-sm text-[var(--body)]">{s.name}</span>
+                                    <span className="text-xs text-[var(--muted)]">{s.words.toLocaleString()} words</span>
                                 </label>
                             ))}
-                            <p className={`text-sm ${tooManySourceWords ? "text-red-600" : "text-gray-500"}`}>
+                            <p className={`text-sm ${tooManySourceWords ? "text-[var(--wrong)]" : "text-[var(--muted)]"}`}>
                                 Using {selectedWords.toLocaleString()} / {PASSAGE_MAX_WORDS.toLocaleString()} words
                                 {tooManySourceWords && " - deselect a source"}
                             </p>
                         </div>
 
                         <div className="flex flex-col gap-2">
-                            <span>Instructions for the AI (optional):</span>
+                            <span className="text-[var(--body)]">Instructions for the AI (optional):</span>
                             <textarea
                                 value={instructions}
                                 onChange={(e) => setInstructions(e.target.value)}
                                 placeholder="e.g. Focus on formulas and keep explanations simple"
-                                className="h-28 w-full rounded-2xl border-2 border-gray-200 p-3 outline-none focus:border-blue-400"
+                                className="h-28 w-full rounded-[var(--radius-lg)] border-2 border-[var(--border)] bg-[var(--surface)] p-3 text-[var(--body)] outline-none focus:border-[var(--accent-text)]"
                             />
-                            <p className={`text-sm ${tooManyInstructionWords ? "text-red-600" : "text-gray-500"}`}>
+                            <p className={`text-sm ${tooManyInstructionWords ? "text-[var(--wrong)]" : "text-[var(--muted)]"}`}>
                                 {instructionWords} / {INSTRUCTIONS_MAX_WORDS} words
                             </p>
                         </div>
 
                         <div className="flex justify-end gap-3">
-                            <button onClick={() => setShowModal(false)} className="rounded-lg px-4 py-2 text-gray-600 hover:bg-gray-100">
+                            <button onClick={() => setShowModal(false)} className="rounded-[var(--radius)] px-4 py-2 text-[var(--muted)] hover:bg-[var(--surface2)]">
                                 Cancel
                             </button>
                             <button
                                 onClick={createPassage}
                                 disabled={!canCreate}
-                                className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-40"
+                                className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)] disabled:opacity-40"
                             >
                                 Create
                             </button>
@@ -467,33 +469,33 @@ export default function WorkspacePage() {
 
             {/* popup to add text as a source */}
             {showTextModal && (
-                <div className="fixed inset-0 flex items-center justify-center bg-black/30">
-                    <div className="flex w-[36rem] max-w-[90vw] flex-col gap-4 rounded-3xl border-2 border-gray-300 bg-white p-8">
-                        <h2 className="text-center text-xl font-bold">Add Text</h2>
+                <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/30">
+                    <div className="flex w-[36rem] max-w-[90vw] flex-col gap-4 rounded-[var(--radius-lg)] border-2 border-[var(--border)] bg-[var(--surface)] p-8">
+                        <h2 className="text-center text-xl font-bold text-[var(--text)]">Add Text</h2>
                         <input
                             value={textName}
                             onChange={(e) => setTextName(e.target.value)}
                             placeholder="Name (optional)"
-                            className="rounded-lg border-2 border-gray-200 px-3 py-2 outline-none focus:border-blue-400"
+                            className="rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--body)] outline-none focus:border-[var(--accent-text)]"
                         />
                         <textarea
                             value={textBody}
                             onChange={(e) => setTextBody(e.target.value)}
                             placeholder="Paste or type your notes..."
-                            className="h-64 w-full rounded-2xl border-2 border-gray-200 p-4 outline-none focus:border-blue-400"
+                            className="h-64 w-full rounded-[var(--radius-lg)] border-2 border-[var(--border)] bg-[var(--surface)] p-4 text-[var(--body)] outline-none focus:border-[var(--accent-text)]"
                         />
-                        <p className={`text-sm ${textTooLong ? "text-red-600" : "text-gray-500"}`}>
+                        <p className={`text-sm ${textTooLong ? "text-[var(--wrong)]" : "text-[var(--muted)]"}`}>
                             {textWords.toLocaleString()} words ({Math.max(wordsLeft, 0).toLocaleString()} left in your library)
                             {textTooLong && " - too long, please shorten it"}
                         </p>
                         <div className="flex justify-end gap-3">
-                            <button onClick={closeTextModal} className="rounded-lg px-4 py-2 text-gray-600 hover:bg-gray-100">
+                            <button onClick={closeTextModal} className="rounded-[var(--radius)] px-4 py-2 text-[var(--muted)] hover:bg-[var(--surface2)]">
                                 Cancel
                             </button>
                             <button
                                 onClick={addTextSource}
                                 disabled={!textReady}
-                                className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-40"
+                                className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)] disabled:opacity-40"
                             >
                                 Add
                             </button>

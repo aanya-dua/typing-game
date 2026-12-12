@@ -1,18 +1,20 @@
 import { Link } from "react-router-dom";
+import ThemePicker from "../components/ThemePicker";
 
 export default function HomePage() {
     return (
-        <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-sky-100 p-8 text-center text-blue-900">
-            <h1 className="text-5xl font-bold text-blue-950">Type to Remember</h1>
+        <main className="relative z-10 flex min-h-screen flex-col items-center justify-center gap-6 p-8 text-center text-[var(--body)]">
+            <h1 className="text-5xl font-bold text-[var(--text)]">Type to Remember</h1>
             <p className="max-w-md text-lg">
                 Study by typing. Fill in the blanks from memory.
             </p>
             <Link
                 to="/booklets"
-                className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+                className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
             >
                 Start
             </Link>
+            <ThemePicker variant="home" />
         </main>
     );
 }

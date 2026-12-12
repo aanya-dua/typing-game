@@ -39,8 +39,8 @@ export default function LoadingScreen() {
     const finishedTyping = charCount >= full.length;
 
     return (
-        <main className="flex min-h-screen items-center justify-center bg-sky-100 px-6">
-            <p className="relative text-center text-4xl font-bold whitespace-nowrap text-blue-900">
+        <main className="flex min-h-screen items-center justify-center px-6">
+            <p className="relative text-center text-4xl font-bold whitespace-nowrap text-[var(--text)]">
                 {/* invisible copy reserves the final width, so the text doesn't shift as it types */}
                 <span className="invisible">{full}...</span>
                 <span className="absolute top-0 left-0 whitespace-nowrap">

@@ -12,9 +12,12 @@ export interface Passage {
     questions?: PracticeQuestion[];
 }
 
+export type BookletIcon = "flask" | "calculator" | "globe" | "landmark" | "code" | "palette" | "lightbulb" | "graduation-cap";
+
 export interface Booklet {
     id: string;
     name: string;
+    icon?: BookletIcon;
     createdAt: number; // Date.now() when created
 }
 

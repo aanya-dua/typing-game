@@ -5,6 +5,7 @@ import Character from "../components/Character";
 import { useTyping } from "../hooks/useTyping";
 import { getTarget, getBlankFlags } from "../lib/passageUtils";
 import { getSavedPassages } from "../lib/passageStorage";
+import ThemePicker from "../components/ThemePicker";
 import type { PassageLocationState, QuestionsLocationState } from "../types";
 
 // Stored as the selection when the user presses "I don't know". It never matches a choice,
@@ -93,60 +94,66 @@ export default function QuestionsPage() {
     }
 
     function choiceColor(choice: string) {
-        if (selected === null) return "bg-sky-200 hover:bg-sky-300";
-        if (choice === current.answer) return "bg-green-300";
-        if (choice === selected) return "bg-red-300";
-        return "bg-sky-200";
+        if (selected === null)
+            return "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface2)]";
+        if (choice === current.answer)
+            return "border-[var(--correct-choice)] bg-[color-mix(in_srgb,var(--correct-choice)_12%,var(--surface))]";
+        if (choice === selected)
+            return "border-[var(--wrong)] bg-[color-mix(in_srgb,var(--wrong)_12%,var(--surface))]";
+        return "border-[var(--border)] bg-[var(--surface)]";
     }
 
-
-
     return (
-        <main className="flex min-h-screen flex-col items-center gap-8 bg-sky-100 px-6 py-16 text-center text-blue-900">
-            <Link
-                to="/"
-                className="fixed top-4 left-4 rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-            >
-                Back to home
-            </Link>
+        <main className="relative z-10 flex min-h-screen flex-col items-center gap-8 px-6 py-16 text-center text-[var(--body)]">
+            <div className="fixed top-4 left-4 z-20 flex items-center gap-3">
+                <Link
+                    to="/"
+                    className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
+                >
+                    Back to home
+                </Link>
+            </div>
+            <div className="fixed top-4 right-4 z-20">
+                <ThemePicker />
+            </div>
 
-            <h1 className="text-5xl font-bold text-blue-950">Practice Questions</h1>
+            <h1 className="text-5xl font-bold text-[var(--text)]">Practice Questions</h1>
 
             {finished ? (
                 <>
-                    <p className="text-2xl font-semibold text-blue-950">
+                    <p className="text-2xl font-semibold text-[var(--text)]">
                         You got {score} out of {questions.length} correct!
                     </p>
                     <div className="flex gap-3">
                         <button
                             onClick={handleTryAgain}
-                            className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+                            className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
                         >
                             Try again
                         </button>
                         {nextPassage && (
                             <button
                                 onClick={handleNextPassage}
-                                className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+                                className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
                             >
                                 Next
                             </button>
                         )}
                     </div>
-                    {!nextPassage && <p className="text-2xl font-semibold text-blue-950">All done!</p>}
+                    {!nextPassage && <p className="text-2xl font-semibold text-[var(--text)]">All done!</p>}
                 </>
             ) : (
                 <>
-                    <p className="text-lg">
+                    <p className="text-lg text-[var(--question-counter)]">
                         Question {index + 1} of {questions.length}
                     </p>
 
-                    <p className="text-2xl font-semibold text-blue-950">{current.question}</p>
+                    <p className="text-2xl font-semibold text-[var(--text)]">{current.question}</p>
 
                     {answeredWrong && (
                         <div className="flex w-full max-w-xl flex-col gap-3">
-                            <div className="rounded-2xl border-2 border-gray-200 bg-white p-6 text-left shadow-sm">
-                                <p className="mb-3 text-lg font-semibold text-blue-950">
+                            <div className="rounded-[var(--radius-lg)] border-l-4 border-[var(--wrong)] bg-[var(--surface2)] p-6 text-left">
+                                <p className="mb-3 text-lg font-semibold text-[var(--text)]">
                                     Correct answer: {current.answer}
                                 </p>
                                 <div
@@ -155,7 +162,7 @@ export default function QuestionsPage() {
                                     onKeyDown={handleKeyDown}
                                     onFocus={() => setFocused(true)}
                                     onBlur={() => setFocused(false)}
-                                    className="cursor-text rounded-lg font-mono text-2xl leading-relaxed whitespace-pre-wrap outline-none"
+                                    className="cursor-text text-[length:var(--passage-size)] leading-[var(--passage-lh)] whitespace-pre-wrap outline-none"
                                 >
                                     {Array.from(explanation).map((char, i) => (
                                         <Character
@@ -169,7 +176,7 @@ export default function QuestionsPage() {
                                 </div>
                             </div>
                             {!isComplete && (
-                                <p className="text-gray-500">
+                                <p className="text-[var(--muted)]">
                                     {focused
                                         ? "Type the sentence above to continue"
                                         : "Click the text to continue typing"}
@@ -184,7 +191,7 @@ export default function QuestionsPage() {
                                 key={choice}
                                 onClick={() => handleChoice(choice)}
                                 disabled={selected !== null}
-                                className={`w-full rounded-lg px-6 py-3 text-lg text-blue-950 transition-colors ${choiceColor(choice)}`}
+                                className={`w-full rounded-[var(--radius)] border-2 px-6 py-3 text-lg text-[var(--text)] transition-colors ${choiceColor(choice)}`}
                             >
                                 {choice}
                             </button>
@@ -194,7 +201,7 @@ export default function QuestionsPage() {
                     {selected === null && (
                         <button
                             onClick={() => setSelected(DONT_KNOW)}
-                            className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+                            className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
                         >
                             I don't know
                         </button>
@@ -203,7 +210,7 @@ export default function QuestionsPage() {
                     {canGoNext && (
                         <button
                             onClick={handleNext}
-                            className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+                            className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
                         >
                             {isLast ? "See results" : "Next"}
                         </button>

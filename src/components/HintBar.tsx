@@ -23,7 +23,7 @@ export default function HintBar({ answer, hintsUsed, answerShown, onHint, onAnsw
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={onHint}
                     disabled={noMoreHints}
-                    className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-40"
+                    className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)] disabled:opacity-40"
                 >
                     Hint
                 </button>
@@ -31,13 +31,13 @@ export default function HintBar({ answer, hintsUsed, answerShown, onHint, onAnsw
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={onAnswer}
                     disabled={answerShown}
-                    className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-40"
+                    className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)] disabled:opacity-40"
                 >
                     Answer
                 </button>
             </div>
             {message && (
-                <p className="font-mono text-2xl tracking-widest whitespace-pre text-blue-900">{message}</p>
+                <p className="text-2xl tracking-widest whitespace-pre text-[var(--text)]" style={{ fontFamily: "var(--font)" }}>{message}</p>
             )}
         </div>
     );

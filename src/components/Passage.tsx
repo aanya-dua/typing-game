@@ -9,7 +9,7 @@ type PassageProps = {
 
 export default function Passage({ target, isBlank, typed, typable }: PassageProps) {
     return (
-        <div className="font-mono text-4xl leading-relaxed whitespace-pre-wrap">
+        <div className="text-[length:var(--passage-size)] leading-[var(--passage-lh)] whitespace-pre-wrap">
             {Array.from(target).map((char, i) => (
                 <Character
                     key={i}
