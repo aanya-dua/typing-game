@@ -8,7 +8,6 @@ type HintBarProps = {
     onAnswer: () => void;
 };
 
-// This component is fixed to the bottom of the screen and shows the hint and answer buttons, as well as the current hint or answer if applicable.
 export default function HintBar({ answer, hintsUsed, answerShown, onHint, onAnswer }: HintBarProps) {
     const noMoreHints = answerShown || hintsUsed >= getRevealOrder(answer).length;
 
@@ -18,7 +17,10 @@ export default function HintBar({ answer, hintsUsed, answerShown, onHint, onAnsw
 
     return (
         <div className="fixed inset-x-0 bottom-16 flex flex-col items-center gap-3">
-            <div className="flex gap-3">
+            {message && (
+                <p className="text-2xl tracking-widest whitespace-pre text-[var(--hint)]">{message}</p>
+            )}
+            <div className="flex items-center gap-3">
                 <button
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={onHint}
@@ -36,9 +38,6 @@ export default function HintBar({ answer, hintsUsed, answerShown, onHint, onAnsw
                     Answer
                 </button>
             </div>
-            {message && (
-                <p className="text-2xl tracking-widest whitespace-pre text-[var(--text)]" style={{ fontFamily: "var(--font)" }}>{message}</p>
-            )}
         </div>
     );
 }

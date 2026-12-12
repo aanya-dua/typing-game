@@ -6,11 +6,12 @@ type CharacterProps = {
     isBlank: boolean;
     isCursor: boolean;
     autoFilled?: boolean; // true in review mode for chars the user doesn't retype
+    hintChar?: string; // the actual answer letter to show as a hint (faint color)
 };
 
 const CURSOR = "relative scroll-my-16 before:absolute before:left-0 before:inset-y-1 before:w-[var(--cursor-w)] before:bg-[var(--cursor)] before:opacity-[var(--cursor-opacity)] before:animate-blink before:content-['']";
 
-export default function Character({ char, typedChar, isBlank, isCursor, autoFilled }: CharacterProps) {
+export default function Character({ char, typedChar, isBlank, isCursor, autoFilled, hintChar }: CharacterProps) {
     const ref = useRef<HTMLSpanElement>(null);
 
     // When this character becomes the cursor, scroll the box so it stays visible
@@ -32,8 +33,14 @@ export default function Character({ char, typedChar, isBlank, isCursor, autoFill
     const isWrong = isTyped && !isCorrect;
 
     let shown = char;
-    if (isBlank) {
-        shown = typedChar === undefined ? "\u00A0" : typedChar;
+    let invisible = false;
+    if (isBlank && !isTyped) {
+        // Always show the real letter so it takes the right width;
+        // make it transparent unless a hint has revealed it
+        shown = char;
+        invisible = !hintChar;
+    } else if (isBlank) {
+        shown = typedChar;
     }
 
     let color = "text-[var(--faint)]";
@@ -47,14 +54,18 @@ export default function Character({ char, typedChar, isBlank, isCursor, autoFill
     }
 
     if (isBlank && !isTyped) {
-        extraClass = "char-blank";
+        if (hintChar) {
+            extraClass = "char-blank-hint";
+        } else {
+            extraClass = "char-blank";
+        }
     } else if (isBlank && isTyped && !isWrong) {
         extraClass = "char-blank-correct";
     }
 
     const classes = [
         "transition-colors duration-150",
-        color,
+        invisible ? "text-transparent" : (hintChar && !isTyped ? "text-[var(--hint)]" : color),
         extraClass,
         isBlank ? "border-b-2 border-[var(--border)]" : "",
         isCursor ? CURSOR : "",

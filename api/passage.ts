@@ -12,7 +12,7 @@ function buildSystemPrompt(numQuestions: number): string {
     return `You turn study material into a short passage for a typing-based active-recall study app, plus practice questions.
 
 PASSAGE RULES
-- The topic field is a short title for the passage (at most 64 characters). It should name the main concept or theme covered.
+- The topic field is a short title for the passage (at most 40 characters). It should name the main concept or theme covered.
 - Use only facts from the source material. Do not add outside facts.
 - Write one continuous paragraph at about the target length given. No line breaks, lists or headings.
 - Use plain keyboard characters only: letters, digits, spaces and . , ; : ' " - ( ) ? ! / ^ * =
@@ -181,7 +181,7 @@ function convert(raw: RawResult, sourceText: string, minQuestions: number): Pass
     if (!segments.some((s) => s.type === "blank")) throw new Error("No blanks in passage");
 
     const questions = convertQuestions(raw.questions, sourceText, minQuestions);
-    const topic = (toPlainKeyboard(raw.topic) || "Study passage").slice(0, 64);
+    const topic = (toPlainKeyboard(raw.topic) || "Study passage").slice(0, 40);
     return { topic, segments, questions };
 }
 

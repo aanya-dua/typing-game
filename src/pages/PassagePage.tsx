@@ -5,7 +5,7 @@ import type { PassageRequest } from "../api/getPassage";
 import type { Passage as PassageData, Segment } from "../types";
 import Passage from "../components/Passage";
 import ResultsScreen from "./ResultsScreen";
-import { getTarget, getBlankFlags, getBlankRanges, getActiveBlank, getReviewTypable, getMissedSentences } from "../lib/passageUtils";
+import { getTarget, getBlankFlags, getBlankRanges, getActiveBlank, getReviewTypable, getMissedSentences, getRevealOrder } from "../lib/passageUtils";
 import { getAccuracy, getCorrectCount, getWpm } from "../lib/scoring";
 import { useTyping } from "../hooks/useTyping";
 import LoadingScreen from "../components/LoadingScreen";
@@ -91,8 +91,32 @@ export default function PassagePage() {
         [review],
     );
 
-    const { typed, isComplete, elapsedMs, handleKeyDown, reset } = useTyping(target, handleComplete, typable);
+    const { typed, isComplete, elapsedMs, handleKeyDown: typingKeyDown, reset } = useTyping(target, handleComplete, typable);
     const activeBlank = isReview || isComplete ? null : getActiveBlank(blanks, target, typed);
+
+    // Compute which character positions have hint letters revealed
+    const hintRevealed = useMemo(() => {
+        const revealed = new Set<number>();
+        for (const blank of blanks) {
+            const help = blankHelp[blank.index];
+            if (!help) continue;
+            const order = getRevealOrder(blank.answer);
+            const count = help.answer ? order.length : help.hints;
+            for (let h = 0; h < count; h++) {
+                revealed.add(blank.start + order[h]);
+            }
+        }
+        return revealed.size > 0 ? revealed : undefined;
+    }, [blanks, blankHelp]);
+
+    function handleKeyDown(e: React.KeyboardEvent<HTMLElement>) {
+        if (e.key === "Tab") {
+            e.preventDefault();
+            handleHint();
+            return;
+        }
+        typingKeyDown(e);
+    }
 
     useEffect(() => {
         if (passage) typingRef.current?.focus();
@@ -161,12 +185,12 @@ export default function PassagePage() {
                 />
             </div>
 
-            <div className="fixed top-4 right-4 z-20 flex items-center gap-3">
+            <div className="fixed top-4 right-4 z-20 flex items-center gap-2">
                 <ThemePicker />
                 <button
                     onClick={goToQuestions}
                     disabled={questionsStatus === "loading"}
-                    className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)] disabled:opacity-40"
+                    className="rounded-[var(--radius)] bg-[var(--btn)] px-2.5 py-1 text-xs text-[var(--on-btn)] hover:bg-[var(--btn-hover)] disabled:opacity-40"
                 >
                     {questionsStatus === "loading" ? "Generating new questions..." : "Skip to practice questions"}
                 </button>
@@ -174,19 +198,26 @@ export default function PassagePage() {
             {bookletId && (
                 <Link
                     to={`/booklet/${bookletId}`}
-                    className="fixed top-4 left-4 z-20 rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
+                    className="fixed top-4 left-4 z-20 rounded-[var(--radius)] bg-[var(--btn)] px-2.5 py-1 text-xs text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
                 >
                     &larr; Back to booklet
                 </Link>
             )}
 
-            <h1 className="text-center text-3xl font-bold text-[var(--text)]">{passage.topic}</h1>
+            <h1 className="mt-6 text-center text-xl font-bold text-[var(--text)]">{passage.topic}</h1>
 
             {isReview && (
                 <p className="text-center text-lg text-[var(--body)]">
                     Review: retype the blanks you needed help with
                 </p>
             )}
+
+            {/* Hint label above the passage — always takes space to prevent layout shift */}
+            <div className="flex w-full max-w-7xl justify-end -mb-4">
+                <p className={`text-sm transition-opacity duration-300 ${activeBlank && !isReview ? "text-[var(--muted)] animate-pulse" : "text-transparent"}`}>
+                    Press Tab for hint
+                </p>
+            </div>
 
             {/* The one and only box around the passage */}
             <div
@@ -197,7 +228,13 @@ export default function PassagePage() {
                 onBlur={() => setFocused(false)}
                 className="w-full max-w-7xl max-h-[60vh] cursor-text overflow-y-auto scroll-smooth rounded-[var(--radius-lg)] border-2 border-[var(--border)] bg-[var(--surface)] p-10 shadow-[var(--shadow)] outline-none transition-colors focus:border-[var(--accent-text)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-                <Passage target={target} isBlank={isBlank} typed={typed} typable={typable} />
+                <Passage
+                    target={target}
+                    isBlank={isBlank}
+                    typed={typed}
+                    typable={typable}
+                    hintRevealed={hintRevealed}
+                />
             </div>
 
             {!focused && !isComplete && (
