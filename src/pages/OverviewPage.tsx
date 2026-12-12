@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import type { Booklet } from "../types";
+import { passagesKey } from "../lib/passageStorage";
 
 export default function OverviewPage() {
     const navigate = useNavigate();
@@ -23,6 +24,7 @@ export default function OverviewPage() {
         if (!window.confirm("Delete this booklet and its sources?")) return;
         setBooklets((prev) => prev.filter((b) => b.id !== id));
         localStorage.removeItem(`typing-game:sources:${id}`);
+        localStorage.removeItem(passagesKey(id));
     }
 
     return (

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getPassage } from "../api/getPassage";
 import type { PassageRequest } from "../api/getPassage";
 import type { Passage as PassageData, Segment } from "../types";
@@ -10,12 +10,18 @@ import { getAccuracy, getCorrectCount, getWpm } from "../lib/scoring";
 import { useTyping } from "../hooks/useTyping";
 import LoadingScreen from "../components/LoadingScreen";
 import HintBar from "../components/HintBar";
+import type { PassageLocationState } from "../types";
+import { addSavedPassage } from "../lib/passageStorage";
 
 export default function PassagePage() {
     const navigate = useNavigate();
-    const request = (useLocation().state as PassageRequest | null) ?? undefined;
+    const state = (useLocation().state as PassageLocationState | null) ?? undefined;
+    const request = state?.request;
+    const savedPassage = state?.passage;
+    const bookletId = state?.bookletId;
+    const size = state?.size;
 
-    const [passage, setPassage] = useState<PassageData | null>(null);
+    const [passage, setPassage] = useState<PassageData | null>(savedPassage ?? null);
     const [error, setError] = useState<string | null>(null);
     const [focused, setFocused] = useState(false);
     // The review round (null = first round): only the sentences with missed blanks,
@@ -26,10 +32,18 @@ export default function PassagePage() {
     const typingRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
+        if (savedPassage) return undefined; // already have it, no AI call
+
         let cancelled = false;
         getPassage(request)
             .then((p) => {
-                if (!cancelled) setPassage(p);
+                if (cancelled) return;
+                setPassage(p);
+                if (request && bookletId && size) {
+                    addSavedPassage(bookletId, p, size);
+                    // swap the request for the saved passage, so a refresh doesn't generate again
+                    navigate("/passage", { replace: true, state: { passage: p, bookletId } });
+                }
             })
             .catch((e: Error) => {
                 if (!cancelled) setError(e.message);
@@ -37,7 +51,7 @@ export default function PassagePage() {
         return () => {
             cancelled = true;
         };
-    }, [request]);
+    }, [request, savedPassage]);
 
     const segments = review?.segments ?? passage?.segments;
     const isReview = review !== null;
@@ -125,6 +139,14 @@ export default function PassagePage() {
             >
                 Skip to practice questions
             </button>
+            {bookletId && (
+                <Link
+                    to={`/booklet/${bookletId}`}
+                    className="fixed top-4 left-4 rounded-lg bg-white px-4 py-2 text-blue-700 hover:bg-blue-50"
+                >
+                    &larr; Back to booklet
+                </Link>
+            )}
 
             <h1 className="text-center text-3xl font-bold text-blue-900">{passage.topic}</h1>
 
@@ -163,6 +185,7 @@ export default function PassagePage() {
                     onAnswer={handleAnswer}
                 />
             )}
+
         </main>
     );
 }

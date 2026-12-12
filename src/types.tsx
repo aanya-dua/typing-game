@@ -1,4 +1,6 @@
 import type { PracticeQuestion } from "./data/practiceQuestions";
+import type { PassageRequest } from "./api/getPassage";
+
 
 export type Segment =
     | { type: "text"; value: string }
@@ -14,4 +16,22 @@ export interface Booklet {
     id: string;
     name: string;
     createdAt: number; // Date.now() when created
+}
+
+export type PassageSize = "short" | "medium" | "long";
+
+export interface SavedPassage {
+    id: string;
+    name: string; // the passage topic
+    size: PassageSize;
+    createdAt: number;
+    passage: Passage; // includes its questions
+}
+
+// what the booklet page hands to /passage
+export interface PassageLocationState {
+    request?: PassageRequest; // generate a new passage from this
+    passage?: Passage; // or: open this already-saved passage
+    bookletId?: string; // where to save it / go back to
+    size?: PassageSize;
 }

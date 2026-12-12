@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import type { PassageRequest } from "../api/getPassage";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import type { Booklet } from "../types";
+import type { PassageLocationState, SavedPassage } from "../types";
+import { passagesKey } from "../lib/passageStorage";
 
 
 const PASSAGE_MAX_WORDS = 3000;
@@ -28,6 +30,7 @@ export default function WorkspacePage() {
     const booklet = booklets.find((b) => b.id === id);
 
     const [sources, setSources] = useLocalStorage<Source[]>(`typing-game:sources:${id}`, []);
+    const [passages, setPassages] = useLocalStorage<SavedPassage[]>(passagesKey(id ?? ""), []);
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [reading, setReading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -69,9 +72,9 @@ export default function WorkspacePage() {
             sourceText,
             lengthChars: SIZE_CHARS[size],
             focus: instructions.trim() || undefined,
-            questionDifficulty: difficulty,
         };
-        navigate("/passage", { state: request });
+        const state: PassageLocationState = { request, bookletId: id, size };
+        navigate("/passage", { state });
     }
 
 
@@ -142,6 +145,15 @@ export default function WorkspacePage() {
 
     function removeSource(id: string) {
         setSources((prev) => prev.filter((s) => s.id !== id));
+    }
+
+    function openPassage(p: SavedPassage) {
+        const state: PassageLocationState = { passage: p.passage, bookletId: id };
+        navigate("/passage", { state });
+    }
+
+    function deletePassage(passageId: string) {
+        setPassages((prev) => prev.filter((p) => p.id !== passageId));
     }
 
     if (!booklet) {
@@ -215,9 +227,31 @@ export default function WorkspacePage() {
 
             {/* Middle: passages */}
             <main className="flex flex-1 flex-col gap-6 p-8">
-                <div className="rounded-3xl bg-blue-200 p-10 text-center text-lg">
-                    Passage: [passage name] (long)
-                </div>
+                {passages.length === 0 && (
+                    <p className="text-gray-500">No passages yet. Create your first one below.</p>
+                )}
+                {[...passages].reverse().map((p) => (
+                    <div
+                        key={p.id}
+                        onClick={() => openPassage(p)}
+                        className="relative cursor-pointer rounded-3xl bg-blue-200 p-8 transition-colors duration-150 hover:bg-blue-300"
+                    >
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation(); // don't also open it
+                                deletePassage(p.id);
+                            }}
+                            className="absolute top-3 right-4 text-gray-500 hover:text-red-600"
+                            aria-label={`Delete ${p.name}`}
+                        >
+                            x
+                        </button>
+                        <p className="text-lg font-semibold text-blue-900">{p.name}</p>
+                        <p className="text-sm text-blue-800">
+                            {p.size} - {new Date(p.createdAt).toLocaleDateString()}
+                        </p>
+                    </div>
+                ))}
                 <button
                     onClick={() => setShowModal(true)}
                     className="rounded-3xl border-2 border-dashed border-gray-400 p-10 text-center text-lg hover:bg-white/50"
