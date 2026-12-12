@@ -7,6 +7,7 @@ import WorkspacePage from "./pages/WorkspacePage";
 import OverviewPage from "./pages/OverviewPage";
 import ProgressPage from "./pages/ProgressPage";
 import OceanDecorations from "./components/OceanDecorations";
+import DebugPanel from "./components/DebugPanel"; // DEBUG — remove this line
 import SunsetDecorations from "./components/SunsetDecorations";
 import LofiDecorations from "./components/LofiDecorations";
 
@@ -16,6 +17,7 @@ export default function App() {
       <OceanDecorations />
       <SunsetDecorations />
       <LofiDecorations />
+      <DebugPanel /> {/* DEBUG — remove this line */}
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/passage" element={<PassagePage />} />

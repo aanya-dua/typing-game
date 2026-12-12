@@ -16,7 +16,7 @@ export default function SunsetDecorations() {
             <div
                 className="absolute left-1/2 -translate-x-1/2"
                 style={{
-                    bottom: "-190px",
+                    bottom: "-140px",
                     width: 380,
                     height: 380,
                     borderRadius: "50%",

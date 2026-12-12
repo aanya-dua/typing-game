@@ -175,7 +175,7 @@ export default function ThemePicker({ variant = "compact" }: { variant?: "home" 
                         />
                     ))}
                 </div>
-                {level >= 2 && (
+                {true && ( // DEBUG — change back to: level >= 2 &&
                     <button
                         onClick={() => setShowMore(true)}
                         className="text-sm text-[var(--accent-text)] hover:underline"
