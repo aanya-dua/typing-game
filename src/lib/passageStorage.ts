@@ -159,6 +159,7 @@ export function generateSession(bookletId: string, request: PassageRequest, size
 
     let completed = 0;
     let failed = 0;
+    let lastError = "";
 
     function updateProgress() {
         setPending(
@@ -176,7 +177,7 @@ export function generateSession(bookletId: string, request: PassageRequest, size
                 bookletId,
                 getPending(bookletId).map((p) =>
                     p.id === pendingId
-                        ? { ...p, completed, error: `${failed} of ${depth} sections failed` }
+                        ? { ...p, completed, error: `${failed} of ${depth} passages failed. ${lastError}`.trim() }
                         : p,
                 ),
             );
@@ -210,8 +211,9 @@ export function generateSession(bookletId: string, request: PassageRequest, size
                     completed++;
                     updateProgress();
                 })
-                .catch(() => {
+                .catch((e: Error) => {
                     failed++;
+                    lastError = e.message;
                 })
                 .finally(() => {
                     running--;

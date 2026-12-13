@@ -2,6 +2,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { PassageRequest } from "../api/getPassage";
 import { useLocalStorage } from "../hooks/useLocalStorage";
+import { AI_MODELS, DEFAULT_MODEL } from "../data/aiModels";
 import type { Booklet, ConceptCard } from "../types";
 import type { PassageLocationState, SavedPassage } from "../types";
 import { passagesKey, generateSession, getPending, subscribePending, dismissPending } from "../lib/passageStorage";
@@ -60,6 +61,8 @@ export default function WorkspacePage() {
     const [difficulty, setDifficulty] = useState(5);
     const [numQuestions, setNumQuestions] = useState(5);
     const [passPercent, setPassPercent] = useState(70);
+    // Remembered between visits, so the user picks a model once
+    const [model, setModel] = useLocalStorage<string>("typing-game:model", DEFAULT_MODEL);
     const [instructions, setInstructions] = useState("");
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -84,6 +87,7 @@ export default function WorkspacePage() {
             questionDifficulty: difficulty,
             numQuestions,
             passPercent,
+            model: AI_MODELS.some((m) => m.id === model) ? model : DEFAULT_MODEL,
         };
         // Generate in the background and stay here; the passage appears as a card when it's ready
         if (id) generateSession(id, request, size, depth);
@@ -407,6 +411,22 @@ export default function WorkspacePage() {
                             Use sample passage
                         </button>
                         <h2 className="text-center text-xl font-bold text-[var(--text)]">Create New Session</h2>
+                        <div className="flex items-center justify-between gap-4 text-[var(--body)]">
+                            <label htmlFor="aiModel">AI model:</label>
+                            <select
+                                id="aiModel"
+                                value={model}
+                                onChange={(e) => setModel(e.target.value)}
+                                className="rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--body)] outline-none focus:border-[var(--accent-text)]"
+                            >
+                                {AI_MODELS.map((m) => (
+                                    <option key={m.id} value={m.id}>
+                                        {m.label} ({m.note})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
                         <div className="flex items-center gap-4 text-[var(--body)]">
                             <span>Size:</span>
                             {(["short", "medium", "long"] as Size[]).map((s) => (
