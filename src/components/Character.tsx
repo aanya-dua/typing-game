@@ -40,7 +40,7 @@ export default function Character({ char, typedChar, isBlank, isCursor, autoFill
         shown = char;
         invisible = !hintChar;
     } else if (isBlank) {
-        shown = typedChar;
+        shown = typedChar ?? char;
     }
 
     let color = "text-[var(--faint)]";

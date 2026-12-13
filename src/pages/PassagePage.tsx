@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getPassage, getNewQuestions } from "../api/getPassage";
-import type { PassageRequest } from "../api/getPassage";
 import type { Passage as PassageData, Segment } from "../types";
 import Passage from "../components/Passage";
 import ResultsScreen from "./ResultsScreen";
