@@ -277,7 +277,7 @@ export default function WorkspacePage() {
             {/* Middle: passages */}
             <main className="flex flex-1 flex-col gap-6 p-8">
                 {passages.length === 0 && pending.length === 0 && (
-                    <p className="text-[var(--muted)]">No passages yet. Create your first one below.</p>
+                    <p className="text-[var(--muted)]">No sessions yet. Create your first one below.</p>
                 )}
                 {groupPassages(passages).map((group) =>
                     group.type === "single" ? (
@@ -307,14 +307,14 @@ export default function WorkspacePage() {
                                 <div>
                                     <p className="text-lg font-semibold text-[var(--text)]">{group.passages[0].name}</p>
                                     <p className="text-sm text-[var(--faint)]">
-                                        {group.passages.filter((p) => p.completedAt).length}/{group.passages.length} sections done · {group.passages[0].size} - {new Date(group.passages[0].createdAt).toLocaleDateString()}
+                                        {group.passages.filter((p) => p.completedAt).length}/{group.passages.length} passages done · {group.passages[0].size} - {new Date(group.passages[0].createdAt).toLocaleDateString()}
                                     </p>
                                 </div>
                                 <button
                                     onClick={() => group.passages.forEach((p) => deletePassage(p.id))}
                                     // padding enlarges the clickable area; the negative margin keeps the x where it was
                                     className="-m-3 p-3 leading-none text-[var(--muted)] hover:text-[var(--wrong)]"
-                                    aria-label="Delete passage"
+                                    aria-label="Delete session"
                                 >
                                     x
                                 </button>
@@ -329,7 +329,7 @@ export default function WorkspacePage() {
                                         <div className="flex items-center gap-2">
                                             {p.completedAt && <span className="text-[var(--accent)]" title="Completed">&#10003;</span>}
                                             <p className="text-sm font-medium text-[var(--text)]">
-                                                Section {(p.sectionIndex ?? 0) + 1}: {p.name}
+                                                Passage {(p.sectionIndex ?? 0) + 1}: {p.name}
                                             </p>
                                         </div>
                                     </div>
@@ -351,8 +351,8 @@ export default function WorkspacePage() {
                         )}
                         <p className="text-lg font-semibold text-[var(--text)]">
                             {p.error
-                                ? (p.depth ? "Some sections could not be created" : "Could not create this passage")
-                                : (p.depth ? `Generating passage... ${p.completed ?? 0}/${p.total} sections ready` : "Generating...")}
+                                ? (p.depth ? "Some passages could not be created" : "Could not create this session")
+                                : (p.depth ? `Generating session... ${p.completed ?? 0}/${p.total} passages ready` : "Generating...")}
                         </p>
                         <p className={`text-sm ${p.error ? "text-[var(--wrong)]" : "text-[var(--body)]"}`}>
                             {p.error ?? p.size}
@@ -363,7 +363,7 @@ export default function WorkspacePage() {
                     onClick={() => setShowModal(true)}
                     className="rounded-[var(--radius-lg)] border-2 border-dashed border-[var(--border)] p-10 text-center text-lg text-[var(--muted)] hover:bg-[var(--surface)]"
                 >
-                    + Create New Passage
+                    + Create New Session
                 </button>
             </main>
 
@@ -406,7 +406,7 @@ export default function WorkspacePage() {
                         >
                             Use sample passage
                         </button>
-                        <h2 className="text-center text-xl font-bold text-[var(--text)]">Create New Passage</h2>
+                        <h2 className="text-center text-xl font-bold text-[var(--text)]">Create New Session</h2>
                         <div className="flex items-center gap-4 text-[var(--body)]">
                             <span>Size:</span>
                             {(["short", "medium", "long"] as Size[]).map((s) => (
@@ -484,7 +484,7 @@ export default function WorkspacePage() {
                         <div className="flex flex-col gap-2">
                             <div className="flex items-center justify-between text-[var(--body)]">
                                 <label htmlFor="depth">How in-depth:</label>
-                                <span className="text-sm text-[var(--muted)]">{depth} section{depth !== 1 ? "s" : ""}</span>
+                                <span className="text-sm text-[var(--muted)]">{depth} passage{depth !== 1 ? "s" : ""}</span>
                             </div>
                             <div className="flex items-center gap-3">
                                 <span className="text-sm text-[var(--muted)]">Quick</span>

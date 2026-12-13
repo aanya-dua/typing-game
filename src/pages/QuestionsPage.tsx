@@ -29,8 +29,8 @@ export default function QuestionsPage() {
     const concepts = state?.concepts;
     const blankResults = state?.blankResults;
     const blankConcepts = state?.blankConcepts;
-    // Sections made together as one passage share a sessionId; a one-section passage has none
-    const nextInSamePassage = Boolean(thisPassage?.sessionId && nextPassage?.sessionId === thisPassage.sessionId);
+    // Passages made together as one session share a sessionId; a one-passage session has none
+    const nextInSameSession = Boolean(thisPassage?.sessionId && nextPassage?.sessionId === thisPassage.sessionId);
     // Share of questions needed to move on, chosen when the passage was created (older ones: none)
     const passPercent = thisPassage?.request?.passPercent ?? 0;
 
@@ -222,7 +222,7 @@ export default function QuestionsPage() {
                                 onClick={handleNextPassage}
                                 className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
                             >
-                                {nextInSamePassage ? "Next" : "Next passage"}
+                                {nextInSameSession ? "Next" : "Next session"}
                             </button>
                         )}
                     </div>
@@ -234,8 +234,8 @@ export default function QuestionsPage() {
                     {passed && !nextPassage && (
                         <p className="text-2xl font-semibold text-[var(--text)]">All done with this booklet!</p>
                     )}
-                    {passed && nextPassage && !nextInSamePassage && (
-                        <p className="text-2xl font-semibold text-[var(--text)]">All done with this passage!</p>
+                    {passed && nextPassage && !nextInSameSession && (
+                        <p className="text-2xl font-semibold text-[var(--text)]">All done with this session!</p>
                     )}
                 </>
             ) : (

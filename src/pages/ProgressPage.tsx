@@ -235,7 +235,7 @@ export default function ProgressPage() {
                 onClick={handleContinue}
                 className="rounded-[var(--radius)] bg-[var(--btn)] px-6 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
             >
-                {state.nextPassage ? "Next Section" : "Back to Booklet"}
+                {state.nextPassage ? "Next Passage" : "Back to Booklet"}
             </button>
         </main>
     );
