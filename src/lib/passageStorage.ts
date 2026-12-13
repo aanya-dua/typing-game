@@ -63,8 +63,17 @@ export function saveNewQuestions(bookletId: string, passageId: string, questions
     writeSavedPassages(
         bookletId,
         getSavedPassages(bookletId).map((p) =>
-            p.id === passageId ? { ...p, passage: { ...p.passage, questions } } : p,
+            // the old answers belong to the old questions, so they go too
+            p.id === passageId ? { ...p, passage: { ...p.passage, questions }, answers: undefined } : p,
         ),
+    );
+}
+
+// Saves the user's choice for each practice question (null = not answered yet)
+export function saveAnswers(bookletId: string, passageId: string, answers: (string | null)[] | undefined): void {
+    writeSavedPassages(
+        bookletId,
+        getSavedPassages(bookletId).map((p) => (p.id === passageId ? { ...p, answers } : p)),
     );
 }
 
@@ -175,7 +184,7 @@ export function generateSession(bookletId: string, request: PassageRequest, size
             running++;
             const sectionRequest: PassageRequest = {
                 ...request,
-                numQuestions: 5,
+                numQuestions: request.numQuestions ?? 5,
                 sectionIndex: idx,
                 sectionCount: depth,
             };

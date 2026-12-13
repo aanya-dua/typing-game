@@ -65,7 +65,8 @@ export default function Character({ char, typedChar, isBlank, isCursor, autoFill
 
     const classes = [
         "transition-colors duration-150",
-        invisible ? "text-transparent" : (hintChar && !isTyped ? "text-[var(--hint)]" : color),
+        // Hidden letters can't be selected, so highlighting or copying the text doesn't reveal them
+        invisible ? "text-transparent select-none" : (hintChar && !isTyped ? "text-[var(--hint)]" : color),
         extraClass,
         isBlank ? "border-b-2 border-[var(--border)]" : "",
         isCursor ? CURSOR : "",
