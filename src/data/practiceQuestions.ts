@@ -7,6 +7,7 @@ export type PracticeQuestion = {
     // Typed out when the user answers wrong. The blank is where the correct answer goes,
     // and it is hidden as underscores just like the blanks in the passage.
     explanation: Segment[];
+    concepts?: number[]; // indices into the passage's concepts array
 };
 
 export const practiceQuestions: PracticeQuestion[] = [

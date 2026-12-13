@@ -5,8 +5,8 @@ import Character from "../components/Character";
 import { useTyping } from "../hooks/useTyping";
 import { getTarget, getBlankFlags } from "../lib/passageUtils";
 import { getSavedPassages, saveAnswers } from "../lib/passageStorage";
-import ThemePicker from "../components/ThemePicker";
-import type { PassageLocationState, QuestionsLocationState } from "../types";
+import LevelBadge from "../components/LevelBadge";
+import type { PassageLocationState, QuestionsLocationState, ProgressLocationState } from "../types";
 
 // Stored as the selection when the user presses "I don't know". It never matches a choice,
 // so it counts as a wrong answer but no answer button turns red.
@@ -24,6 +24,11 @@ export default function QuestionsPage() {
     const currentIndex = bookletPassages.findIndex((p) => p.id === passageId);
     const thisPassage = currentIndex >= 0 ? bookletPassages[currentIndex] : undefined;
     const nextPassage = currentIndex >= 0 ? bookletPassages[currentIndex + 1] : undefined;
+
+    // Concept data passed from PassagePage
+    const concepts = state?.concepts;
+    const blankResults = state?.blankResults;
+    const blankConcepts = state?.blankConcepts;
     // Sections made together as one passage share a sessionId; a one-section passage has none
     const nextInSamePassage = Boolean(thisPassage?.sessionId && nextPassage?.sessionId === thisPassage.sessionId);
     // Share of questions needed to move on, chosen when the passage was created (older ones: none)
@@ -43,6 +48,7 @@ export default function QuestionsPage() {
     );
     // Start at the first unanswered question, or at the beginning if the whole set was done before
     const [index, setIndex] = useState(() => Math.max(0, answers.indexOf(null)));
+    const [questionResults, setQuestionResults] = useState<boolean[]>([]);
     const [finished, setFinished] = useState(false);
     const [focused, setFocused] = useState(false);
     const typingRef = useRef<HTMLDivElement>(null);
@@ -83,15 +89,34 @@ export default function QuestionsPage() {
     const passed = score * 100 >= passPercent * questions.length;
 
     function handleChoice(choice: string) {
-        const next = answers.map((a, i) => (i === index ? choice : a));
+        const next = [...answers];
+        next[index] = choice;
         setAnswers(next);
-        if (bookletId && thisPassage) saveAnswers(bookletId, thisPassage.id, next);
+        if (bookletId && passageId) saveAnswers(bookletId, passageId, next);
+        const correct = choice === current.answer;
+        setQuestionResults((prev) => [...prev, correct]);
     }
 
     function handleNext() {
         reset();
         if (isLast) {
-            setFinished(true);
+            // If we have concept data, navigate to the progress page
+            if (concepts && concepts.length > 0 && bookletId && passageId) {
+                const progressState: ProgressLocationState = {
+                    concepts,
+                    blankConcepts: blankConcepts ?? [],
+                    questionConcepts: questions.map((q) => q.concepts ?? []),
+                    blankResults: blankResults ?? [],
+                    questionResults,
+                    bookletId,
+                    passageId,
+                    nextPassageId: nextPassage?.id,
+                    nextPassage: nextPassage?.passage,
+                };
+                navigate("/progress", { state: progressState });
+            } else {
+                setFinished(true);
+            }
         } else {
             setIndex((i) => i + 1);
         }
@@ -175,7 +200,7 @@ export default function QuestionsPage() {
                 )}
             </div>
             <div className="fixed top-4 right-4 z-20">
-                <ThemePicker />
+                <LevelBadge />
             </div>
 
             <h1 className="text-5xl font-bold text-[var(--text)]">Practice Questions</h1>
@@ -222,11 +247,10 @@ export default function QuestionsPage() {
                     {/* Keeps the AI's line breaks. Questions with several lines are usually code, so they are
                         left-aligned in a code font, where every character is the same width and indents line up */}
                     <p
-                        className={`whitespace-pre-wrap text-[var(--text)] ${
-                            current.question.includes("\n")
-                                ? "w-full max-w-xl text-left font-mono text-xl"
-                                : "text-2xl font-semibold"
-                        }`}
+                        className={`whitespace-pre-wrap text-[var(--text)] ${current.question.includes("\n")
+                            ? "w-full max-w-xl text-left font-mono text-xl"
+                            : "text-2xl font-semibold"
+                            }`}
                     >
                         {current.question}
                     </p>
@@ -243,24 +267,24 @@ export default function QuestionsPage() {
                                         {explanation}
                                     </p>
                                 ) : (
-                                <div
-                                    ref={typingRef}
-                                    tabIndex={0}
-                                    onKeyDown={handleKeyDown}
-                                    onFocus={() => setFocused(true)}
-                                    onBlur={() => setFocused(false)}
-                                    className="cursor-text text-[length:var(--passage-size)] leading-[var(--passage-lh)] whitespace-pre-wrap outline-none"
-                                >
-                                    {Array.from(explanation).map((char, i) => (
-                                        <Character
-                                            key={i}
-                                            char={char}
-                                            typedChar={typed[i]}
-                                            isBlank={isBlank[i]}
-                                            isCursor={i === typed.length}
-                                        />
-                                    ))}
-                                </div>
+                                    <div
+                                        ref={typingRef}
+                                        tabIndex={0}
+                                        onKeyDown={handleKeyDown}
+                                        onFocus={() => setFocused(true)}
+                                        onBlur={() => setFocused(false)}
+                                        className="cursor-text text-[length:var(--passage-size)] leading-[var(--passage-lh)] whitespace-pre-wrap outline-none"
+                                    >
+                                        {Array.from(explanation).map((char, i) => (
+                                            <Character
+                                                key={i}
+                                                char={char}
+                                                typedChar={typed[i]}
+                                                isBlank={isBlank[i]}
+                                                isCursor={i === typed.length}
+                                            />
+                                        ))}
+                                    </div>
                                 )}
                             </div>
                             {mustType && !isComplete && (
@@ -311,13 +335,12 @@ export default function QuestionsPage() {
                     {selected !== null && (
                         <div ref={nextRowRef} className="flex items-center gap-4">
                             <p
-                                className={`py-2 text-lg font-semibold ${
-                                    selected === DONT_KNOW
-                                        ? "text-[var(--text)]"
-                                        : answeredWrong
-                                          ? "text-[var(--wrong)]"
-                                          : "text-[var(--correct-choice)]"
-                                }`}
+                                className={`py-2 text-lg font-semibold ${selected === DONT_KNOW
+                                    ? "text-[var(--text)]"
+                                    : answeredWrong
+                                        ? "text-[var(--wrong)]"
+                                        : "text-[var(--correct-choice)]"
+                                    }`}
                             >
                                 {selected === DONT_KNOW ? "That's alright!" : answeredWrong ? "Incorrect." : "Correct!"}
                             </p>

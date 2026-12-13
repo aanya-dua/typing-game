@@ -1,4 +1,9 @@
+import { useState } from "react";
+import { Lock } from "lucide-react";
 import { useTheme, type Theme } from "../context/ThemeContext";
+import { useLocalStorage } from "../hooks/useLocalStorage";
+import { getLevel, getThemeRequiredLevel, getUnlockedThemes } from "../lib/gamification";
+import type { ConceptCard } from "../types";
 
 interface ThemeColors {
     id: Theme;
@@ -18,7 +23,7 @@ interface ThemeColors {
     font?: string;
 }
 
-const THEMES: ThemeColors[] = [
+const BASE_THEMES: ThemeColors[] = [
     {
         id: "ocean", label: "Ocean",
         accent: "#0b8f8a", bg: "#e3f6fa", surface: "#ffffff", text: "#0b3a53",
@@ -47,23 +52,34 @@ const THEMES: ThemeColors[] = [
     },
 ];
 
-// A tiny fake passage preview: some "typed" chars, a "wrong" char, some faint untyped chars, and a blank
+const EXTRA_THEMES: ThemeColors[] = [
+    {
+        id: "sunset", label: "Sunset",
+        accent: "#6b3fd4", bg: "#ffd9c7", surface: "#fffaf7", text: "#3a1f4d",
+        body: "#4d2f60", faint: "#c9b3c9", correct: "#3a1f4d", wrong: "#d92d4b",
+        wrongBg: "#fde0e5", border: "#f0d3d0", muted: "#8a6a94", radius: "14px",
+        font: '"Poppins", sans-serif',
+    },
+    {
+        id: "lofi", label: "Lo-fi",
+        accent: "#ffb454", bg: "#151b2b", surface: "#1c2438", text: "#e9e6f2",
+        body: "#d6d2e6", faint: "#4f5878", correct: "#e9e6f2", wrong: "#ff7a85",
+        wrongBg: "rgba(255,122,133,0.22)", border: "#2f3a5a", muted: "#9a98b8", radius: "12px",
+        font: '"Lexend", sans-serif',
+    },
+];
+
+const ALL_THEMES = [...BASE_THEMES, ...EXTRA_THEMES];
+
 function MiniPassage({ t }: { t: ThemeColors }) {
     const segments: { color: string; bg?: string; borderBottom?: string; text: string }[] = [
-        // Correctly typed words
         { color: t.correct, text: "The " },
-        // A blank that's been typed correctly (underlined)
         { color: t.correct, borderBottom: `2px solid ${t.border}`, text: "quick" },
         { color: t.correct, text: " fox " },
-        // A wrong character
         { color: t.wrong, bg: t.wrongBg, text: "j" },
-        // Correct after wrong
         { color: t.correct, text: "mps " },
-        // Untyped faint text
         { color: t.faint, text: "over the " },
-        // An untyped blank (spaces with underline)
         { color: t.faint, borderBottom: `2px solid ${t.border}`, text: "\u00A0\u00A0\u00A0\u00A0" },
-        // More faint
         { color: t.faint, text: " dog" },
     ];
 
@@ -79,14 +95,7 @@ function MiniPassage({ t }: { t: ThemeColors }) {
             }}
         >
             {segments.map((s, i) => (
-                <span
-                    key={i}
-                    style={{
-                        color: s.color,
-                        background: s.bg,
-                        borderBottom: s.borderBottom,
-                    }}
-                >
+                <span key={i} style={{ color: s.color, background: s.bg, borderBottom: s.borderBottom }}>
                     {s.text}
                 </span>
             ))}
@@ -94,74 +103,134 @@ function MiniPassage({ t }: { t: ThemeColors }) {
     );
 }
 
+function ThemeCard({ t, selected, locked, requiredLevel, onClick }: {
+    t: ThemeColors;
+    selected: boolean;
+    locked: boolean;
+    requiredLevel: number;
+    onClick: () => void;
+}) {
+    return (
+        <button
+            onClick={locked ? undefined : onClick}
+            style={{
+                background: t.bg,
+                border: selected ? `3px solid ${t.accent}` : `2px solid ${t.border}`,
+                borderRadius: t.radius,
+                width: 200,
+                overflow: "hidden",
+                opacity: locked ? 0.5 : 1,
+                cursor: locked ? "default" : "pointer",
+                position: "relative",
+            }}
+            className="flex flex-col transition-transform hover:scale-105"
+        >
+            <div style={{ height: 4, background: t.accent, width: "100%" }} />
+            <div
+                style={{
+                    background: t.surface,
+                    border: `1px solid ${t.border}`,
+                    borderRadius: `calc(${t.radius} / 2)`,
+                    margin: "12px 12px 6px",
+                }}
+            >
+                <MiniPassage t={t} />
+            </div>
+            <span
+                style={{
+                    color: selected ? t.accent : t.text,
+                    fontFamily: t.font,
+                    fontSize: "14px",
+                    fontWeight: 600,
+                    padding: "4px 0 10px",
+                }}
+            >
+                {locked && <Lock size={12} className="mr-1 inline-block" style={{ color: t.muted }} />}
+                {t.label}
+                {locked && <span style={{ color: t.muted, fontSize: "11px", marginLeft: 4 }}>Lv {requiredLevel}</span>}
+            </span>
+        </button>
+    );
+}
+
 export default function ThemePicker({ variant = "compact" }: { variant?: "home" | "compact" }) {
     const { theme, setTheme } = useTheme();
+    const [cards] = useLocalStorage<ConceptCard[]>("typing-game:cards", []);
+    const level = getLevel(cards.length);
+    const unlocked = getUnlockedThemes(level);
+    const [showMore, setShowMore] = useState(false);
 
     if (variant === "home") {
         return (
-            <div className="flex justify-center gap-4">
-                {THEMES.map((t) => {
-                    const selected = theme === t.id;
-                    return (
-                        <button
+            <>
+                <div className="flex flex-wrap justify-center gap-4">
+                    {BASE_THEMES.map((t) => (
+                        <ThemeCard
                             key={t.id}
+                            t={t}
+                            selected={theme === t.id}
+                            locked={false}
+                            requiredLevel={1}
                             onClick={() => setTheme(t.id)}
-                            style={{
-                                background: t.bg,
-                                border: selected ? `3px solid ${t.accent}` : `2px solid ${t.border}`,
-                                borderRadius: t.radius,
-                                width: 200,
-                                overflow: "hidden",
-                            }}
-                            className="flex flex-col transition-transform hover:scale-105"
-                        >
-                            {/* Accent bar */}
-                            <div style={{ height: 4, background: t.accent, width: "100%" }} />
-
-                            {/* Passage card preview */}
-                            <div
-                                style={{
-                                    background: t.surface,
-                                    border: `1px solid ${t.border}`,
-                                    borderRadius: `calc(${t.radius} / 2)`,
-                                    margin: "12px 12px 6px",
-                                }}
-                            >
-                                <MiniPassage t={t} />
+                        />
+                    ))}
+                </div>
+                {level >= 2 && (
+                    <button
+                        onClick={() => setShowMore(true)}
+                        className="text-sm text-[var(--accent-text)] hover:underline"
+                    >
+                        See more themes
+                    </button>
+                )}
+                {showMore && (
+                    <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/30">
+                        <div className="flex max-h-[90vh] max-w-[90vw] flex-col items-center gap-6 overflow-y-auto rounded-[var(--radius-lg)] border-2 border-[var(--border)] bg-[var(--surface)] p-8">
+                            <h2 className="text-xl font-bold text-[var(--text)]">All Themes</h2>
+                            <div className="flex flex-wrap justify-center gap-4">
+                                {ALL_THEMES.map((t) => {
+                                    const isLocked = !unlocked.includes(t.id);
+                                    return (
+                                        <ThemeCard
+                                            key={t.id}
+                                            t={t}
+                                            selected={theme === t.id}
+                                            locked={isLocked}
+                                            requiredLevel={getThemeRequiredLevel(t.id)}
+                                            onClick={() => setTheme(t.id)}
+                                        />
+                                    );
+                                })}
                             </div>
-
-                            {/* Label */}
-                            <span
-                                style={{
-                                    color: selected ? t.accent : t.text,
-                                    fontFamily: t.font,
-                                    fontSize: "14px",
-                                    fontWeight: 600,
-                                    padding: "4px 0 10px",
-                                }}
+                            <button
+                                onClick={() => setShowMore(false)}
+                                className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
                             >
-                                {t.label}
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </>
         );
     }
 
     return (
         <div className="flex gap-1.5">
-            {THEMES.map((t) => {
+            {ALL_THEMES.map((t) => {
                 const selected = theme === t.id;
+                const isLocked = !unlocked.includes(t.id);
                 return (
                     <button
                         key={t.id}
-                        onClick={() => setTheme(t.id)}
-                        title={t.label}
+                        onClick={isLocked ? undefined : () => setTheme(t.id)}
+                        title={isLocked ? `${t.label} (Lv ${getThemeRequiredLevel(t.id)})` : t.label}
                         style={{
                             background: selected ? t.accent : t.bg,
                             border: `2px solid ${selected ? t.accent : t.text + "33"}`,
                             borderRadius: t.id === "terminal" ? "2px" : "50%",
+                            opacity: isLocked ? 0.35 : 1,
+                            cursor: isLocked ? "default" : "pointer",
                         }}
                         className="h-5 w-5 transition-transform hover:scale-110"
                     />

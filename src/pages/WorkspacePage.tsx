@@ -2,10 +2,11 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { PassageRequest } from "../api/getPassage";
 import { useLocalStorage } from "../hooks/useLocalStorage";
-import type { Booklet } from "../types";
+import type { Booklet, ConceptCard } from "../types";
 import type { PassageLocationState, SavedPassage } from "../types";
 import { passagesKey, generateSession, getPending, subscribePending, dismissPending } from "../lib/passageStorage";
-import ThemePicker from "../components/ThemePicker";
+import LevelBadge from "../components/LevelBadge";
+import { Award } from "lucide-react";
 
 
 const PASSAGE_MAX_WORDS = 3000;
@@ -32,6 +33,8 @@ export default function WorkspacePage() {
 
     const [sources, setSources] = useLocalStorage<Source[]>(`typing-game:sources:${id}`, []);
     const [passages, setPassages] = useLocalStorage<SavedPassage[]>(passagesKey(id ?? ""), []);
+    const [allCards] = useLocalStorage<ConceptCard[]>("typing-game:cards", []);
+    const bookletCardCount = allCards.filter((c) => c.bookletId === id).length;
     // Passages the AI is still writing (or that failed), shown as cards until they are saved
     const pending = useSyncExternalStore(subscribePending, () => getPending(id ?? ""));
     const [uploadError, setUploadError] = useState<string | null>(null);
@@ -212,9 +215,12 @@ export default function WorkspacePage() {
             {/* Left: sources */}
 
             <aside className="flex w-64 flex-col gap-3 border-r border-[var(--border)] bg-[var(--surface)] p-4">
-                <div className="flex items-center gap-4">
-                    <Link to="/booklets" className="text-sm text-[var(--accent-text)] whitespace-nowrap hover:underline">&larr; All booklets</Link>
-                    <div className="ml-auto"><ThemePicker /></div>
+                <div className="flex items-center gap-2">
+                    <Link to="/" className="text-sm text-[var(--accent-text)] whitespace-nowrap hover:underline">&larr; Home</Link>
+                    <Link to="/booklets" className="text-sm text-[var(--accent-text)] whitespace-nowrap hover:underline">All booklets</Link>
+                    <div className="ml-auto">
+                        <LevelBadge />
+                    </div>
                 </div>
                 <h2 className="text-center text-lg font-bold text-[var(--text)]">Uploads</h2>
 
@@ -287,7 +293,10 @@ export default function WorkspacePage() {
                             >
                                 x
                             </button>
-                            <p className="text-lg font-semibold text-[var(--text)]">{group.passage.name}</p>
+                            <div className="flex items-center gap-2">
+                                {group.passage.completedAt && <span className="text-[var(--accent)]" title="Completed">&#10003;</span>}
+                                <p className="text-lg font-semibold text-[var(--text)]">{group.passage.name}</p>
+                            </div>
                             <p className="text-sm text-[var(--faint)]">
                                 {group.passage.size} - {new Date(group.passage.createdAt).toLocaleDateString()}
                             </p>
@@ -298,7 +307,7 @@ export default function WorkspacePage() {
                                 <div>
                                     <p className="text-lg font-semibold text-[var(--text)]">{group.passages[0].name}</p>
                                     <p className="text-sm text-[var(--faint)]">
-                                        {group.passages.length} sections · {group.passages[0].size} - {new Date(group.passages[0].createdAt).toLocaleDateString()}
+                                        {group.passages.filter((p) => p.completedAt).length}/{group.passages.length} sections done · {group.passages[0].size} - {new Date(group.passages[0].createdAt).toLocaleDateString()}
                                     </p>
                                 </div>
                                 <button
@@ -317,9 +326,12 @@ export default function WorkspacePage() {
                                         onClick={() => openPassage(p)}
                                         className="cursor-pointer rounded-[var(--radius)] bg-[var(--surface)] px-5 py-3 transition-colors duration-150 hover:brightness-95"
                                     >
-                                        <p className="text-sm font-medium text-[var(--text)]">
-                                            Section {(p.sectionIndex ?? 0) + 1}: {p.name}
-                                        </p>
+                                        <div className="flex items-center gap-2">
+                                            {p.completedAt && <span className="text-[var(--accent)]" title="Completed">&#10003;</span>}
+                                            <p className="text-sm font-medium text-[var(--text)]">
+                                                Section {(p.sectionIndex ?? 0) + 1}: {p.name}
+                                            </p>
+                                        </div>
                                     </div>
                                 ))}
                             </div>
@@ -355,13 +367,34 @@ export default function WorkspacePage() {
                 </button>
             </main>
 
-            {/* Right: summary */}
-            <aside className="w-72 border-l border-[var(--border)] bg-[var(--surface)] p-4">
-                <h2 className="mb-3 text-center text-lg font-bold text-[var(--text)]">AI Summary</h2>
-                <div className="h-64 rounded-[var(--radius-lg)] border-2 border-[var(--border)] bg-[var(--surface2)] p-4 text-sm text-[var(--muted)]">
-                    (summary here)
+            {/* Right: cards earned */}
+            <aside className="flex w-72 flex-col gap-3 border-l border-[var(--border)] bg-[var(--surface)] p-4">
+                <h2 className="text-center text-lg font-bold text-[var(--text)]">
+                    Cards Earned
+                    {bookletCardCount > 0 && (
+                        <span className="ml-2 text-sm font-normal text-[var(--muted)]">({bookletCardCount})</span>
+                    )}
+                </h2>
+                <div className="flex flex-col gap-2 overflow-y-auto">
+                    {bookletCardCount === 0 && (
+                        <p className="text-center text-sm text-[var(--muted)]">No cards yet. Study passages to earn cards!</p>
+                    )}
+                    {allCards
+                        .filter((c) => c.bookletId === id)
+                        .sort((a, b) => b.earnedAt - a.earnedAt)
+                        .map((card) => (
+                            <div
+                                key={card.id}
+                                className="flex items-center gap-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface2)] px-3 py-2"
+                            >
+                                <Award size={18} className="shrink-0 text-[var(--accent)]" />
+                                <div className="min-w-0">
+                                    <p className="truncate text-sm font-medium text-[var(--text)]">{card.conceptName}</p>
+                                    <p className="text-xs text-[var(--muted)]">Solid</p>
+                                </div>
+                            </div>
+                        ))}
                 </div>
-                <h2 className="mt-6 text-center text-lg font-bold text-[var(--text)]">Useful Links</h2>
             </aside>
 
             {showModal && (
@@ -552,6 +585,7 @@ export default function WorkspacePage() {
                     </div>
                 </div>
             )}
+
         </div>
     );
 }

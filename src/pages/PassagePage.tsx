@@ -10,7 +10,7 @@ import { getAccuracy, getCorrectCount, getWpm } from "../lib/scoring";
 import { useTyping } from "../hooks/useTyping";
 import LoadingScreen from "../components/LoadingScreen";
 import HintBar from "../components/HintBar";
-import ThemePicker from "../components/ThemePicker";
+import LevelBadge from "../components/LevelBadge";
 import type { PassageLocationState, QuestionsLocationState } from "../types";
 import { addSavedPassage, getSavedPassages, saveNewQuestions } from "../lib/passageStorage";
 
@@ -172,7 +172,21 @@ export default function PassagePage() {
 
     function goToQuestions() {
         if (questionsStatus === "loading") return;
-        const questionsState: QuestionsLocationState = { questions: passage?.questions, bookletId, passageId };
+        // Compute per-blank results: true if no help was used
+        const blankResults = blanks.map((b) => !blankHelp[b.index]);
+        // Extract per-blank concept indices from passage segments
+        const blankConcepts = passage?.segments
+            .filter((s): s is Extract<typeof s, { type: "blank" }> => s.type === "blank")
+            .map((s) => s.concepts ?? []) ?? [];
+
+        const questionsState: QuestionsLocationState = {
+            questions: passage?.questions,
+            bookletId,
+            passageId,
+            blankResults,
+            blankConcepts,
+            concepts: passage?.concepts,
+        };
         navigate("/questions", { state: questionsState });
     }
 
@@ -195,7 +209,7 @@ export default function PassagePage() {
             </div>
 
             <div className="fixed top-4 right-4 z-20 flex items-center gap-2">
-                <ThemePicker />
+                <LevelBadge />
                 <button
                     onClick={goToQuestions}
                     disabled={questionsStatus === "loading"}
@@ -204,14 +218,12 @@ export default function PassagePage() {
                     {questionsStatus === "loading" ? "Generating new questions..." : "Skip to practice questions"}
                 </button>
             </div>
-            {bookletId && (
-                <Link
-                    to={`/booklet/${bookletId}`}
-                    className="fixed top-4 left-4 z-20 rounded-[var(--radius)] bg-[var(--btn)] px-3 py-1.5 text-sm text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
-                >
-                    &larr; Back to booklet
-                </Link>
-            )}
+            <Link
+                to={bookletId ? `/booklet/${bookletId}` : "/"}
+                className="fixed top-4 left-4 z-20 rounded-[var(--radius)] bg-[var(--btn)] px-2.5 py-1 text-xs text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
+            >
+                {bookletId ? "\u2190 Back to booklet" : "\u2190 Home"}
+            </Link>
 
             <h1 className="mt-6 text-center text-xl font-bold text-[var(--text)]">{passage.topic}</h1>
 

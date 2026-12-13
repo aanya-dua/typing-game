@@ -69,11 +69,23 @@ export function saveNewQuestions(bookletId: string, passageId: string, questions
     );
 }
 
-// Saves the user's choice for each practice question (null = not answered yet)
+// Saves the user's answers for a passage's quiz (null entries = not yet answered)
 export function saveAnswers(bookletId: string, passageId: string, answers: (string | null)[] | undefined): void {
     writeSavedPassages(
         bookletId,
-        getSavedPassages(bookletId).map((p) => (p.id === passageId ? { ...p, answers } : p)),
+        getSavedPassages(bookletId).map((p) =>
+            p.id === passageId ? { ...p, answers } : p,
+        ),
+    );
+}
+
+// Marks a passage as completed (both typing and quiz done)
+export function markPassageCompleted(bookletId: string, passageId: string): void {
+    writeSavedPassages(
+        bookletId,
+        getSavedPassages(bookletId).map((p) =>
+            p.id === passageId ? { ...p, completedAt: p.completedAt ?? Date.now() } : p,
+        ),
     );
 }
 

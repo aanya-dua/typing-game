@@ -4,12 +4,13 @@ import type { PassageRequest } from "./api/getPassage";
 
 export type Segment =
     | { type: "text"; value: string }
-    | { type: "blank"; answer: string };
+    | { type: "blank"; answer: string; concepts?: number[] };
 
 export interface Passage {
     topic: string;
     segments: Segment[];
     questions?: PracticeQuestion[];
+    concepts?: string[]; // concept names from the AI
 }
 
 export type BookletIcon = "flask" | "calculator" | "globe" | "landmark" | "code" | "palette" | "lightbulb" | "graduation-cap";
@@ -34,6 +35,7 @@ export interface SavedPassage {
     sectionIndex?: number; // 0-based position within session
     sectionCount?: number; // total sections in session
     answers?: (string | null)[]; // the user's choice for each practice question, saved as they answer
+    completedAt?: number; // Date.now() when both typing and quiz are done
 }
 
 // what the booklet page hands to /passage
@@ -51,4 +53,31 @@ export interface QuestionsLocationState {
     questions?: PracticeQuestion[];
     bookletId?: string;
     passageId?: string;
+    blankResults?: boolean[];     // per-blank correct/wrong
+    blankConcepts?: number[][];   // per-blank concept indices
+    concepts?: string[];          // concept name list from passage
+}
+
+// what the questions page hands to /progress
+export interface ProgressLocationState {
+    concepts: string[];
+    blankConcepts: number[][];
+    questionConcepts: number[][];
+    blankResults: boolean[];
+    questionResults: boolean[];
+    bookletId: string;
+    passageId: string;
+    nextPassageId?: string;
+    nextPassage?: Passage;
+}
+
+// Gamification types
+export type ConceptRating = 1 | 2 | 3 | 4;
+
+export interface ConceptCard {
+    id: string;             // "${passageId}:${conceptIdx}" — dedup key
+    conceptName: string;
+    bookletId: string;
+    passageId: string;
+    earnedAt: number;
 }
