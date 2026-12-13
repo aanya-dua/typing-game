@@ -100,6 +100,12 @@ export default function QuestionsPage() {
     function handleNext() {
         reset();
         if (isLast) {
+            // Below the pass mark: stay here on the results screen, where the only way on is "Try again".
+            // The progress page marks the passage done and links to the next one, so it waits for a pass.
+            if (!passed) {
+                setFinished(true);
+                return;
+            }
             // If we have concept data, navigate to the progress page
             if (concepts && concepts.length > 0 && bookletId && passageId) {
                 const progressState: ProgressLocationState = {
@@ -228,7 +234,7 @@ export default function QuestionsPage() {
                     </div>
                     {!passed && (
                         <p className="text-2xl font-semibold text-[var(--text)]">
-                            Answer {passPercent}% correct or above to move on.
+                            Answer {passPercent}% correct or above to move on. Try again with new questions.
                         </p>
                     )}
                     {passed && !nextPassage && (
