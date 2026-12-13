@@ -55,6 +55,8 @@ export default function WorkspacePage() {
     const [size, setSize] = useState<Size>("short");
     const [depth, setDepth] = useState(1);
     const [difficulty, setDifficulty] = useState(5);
+    const [numQuestions, setNumQuestions] = useState(5);
+    const [passPercent, setPassPercent] = useState(70);
     const [instructions, setInstructions] = useState("");
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -77,6 +79,8 @@ export default function WorkspacePage() {
             lengthChars: SIZE_CHARS[size],
             focus: instructions.trim() || undefined,
             questionDifficulty: difficulty,
+            numQuestions,
+            passPercent,
         };
         // Generate in the background and stay here; the passage appears as a card when it's ready
         if (id) generateSession(id, request, size, depth);
@@ -269,28 +273,7 @@ export default function WorkspacePage() {
                 {passages.length === 0 && pending.length === 0 && (
                     <p className="text-[var(--muted)]">No passages yet. Create your first one below.</p>
                 )}
-                {[...pending].reverse().map((p) => (
-                    <div key={p.id} className="relative rounded-[var(--radius-lg)] bg-[var(--surface2)] p-8">
-                        {p.error && (
-                            <button
-                                onClick={() => dismissPending(id ?? "", p.id)}
-                                className="absolute top-3 right-4 text-[var(--muted)] hover:text-[var(--wrong)]"
-                                aria-label="Dismiss"
-                            >
-                                x
-                            </button>
-                        )}
-                        <p className="text-lg font-semibold text-[var(--text)]">
-                            {p.error
-                                ? (p.depth ? "Some sections could not be created" : "Could not create this passage")
-                                : (p.depth ? `Generating study session... ${p.completed ?? 0}/${p.total} sections ready` : "Generating...")}
-                        </p>
-                        <p className={`text-sm ${p.error ? "text-[var(--wrong)]" : "text-[var(--body)]"}`}>
-                            {p.error ?? p.size}
-                        </p>
-                    </div>
-                ))}
-                {groupPassages(passages).reverse().map((group) =>
+                {groupPassages(passages).map((group) =>
                     group.type === "single" ? (
                         <div
                             key={group.passage.id}
@@ -320,8 +303,9 @@ export default function WorkspacePage() {
                                 </div>
                                 <button
                                     onClick={() => group.passages.forEach((p) => deletePassage(p.id))}
-                                    className="text-[var(--muted)] hover:text-[var(--wrong)]"
-                                    aria-label="Delete session"
+                                    // padding enlarges the clickable area; the negative margin keeps the x where it was
+                                    className="-m-3 p-3 leading-none text-[var(--muted)] hover:text-[var(--wrong)]"
+                                    aria-label="Delete passage"
                                 >
                                     x
                                 </button>
@@ -342,6 +326,27 @@ export default function WorkspacePage() {
                         </div>
                     ),
                 )}
+                {pending.map((p) => (
+                    <div key={p.id} className="relative rounded-[var(--radius-lg)] bg-[var(--surface2)] p-8">
+                        {p.error && (
+                            <button
+                                onClick={() => dismissPending(id ?? "", p.id)}
+                                className="absolute top-3 right-4 text-[var(--muted)] hover:text-[var(--wrong)]"
+                                aria-label="Dismiss"
+                            >
+                                x
+                            </button>
+                        )}
+                        <p className="text-lg font-semibold text-[var(--text)]">
+                            {p.error
+                                ? (p.depth ? "Some sections could not be created" : "Could not create this passage")
+                                : (p.depth ? `Generating passage... ${p.completed ?? 0}/${p.total} sections ready` : "Generating...")}
+                        </p>
+                        <p className={`text-sm ${p.error ? "text-[var(--wrong)]" : "text-[var(--body)]"}`}>
+                            {p.error ?? p.size}
+                        </p>
+                    </div>
+                ))}
                 <button
                     onClick={() => setShowModal(true)}
                     className="rounded-[var(--radius-lg)] border-2 border-dashed border-[var(--border)] p-10 text-center text-lg text-[var(--muted)] hover:bg-[var(--surface)]"
@@ -396,6 +401,50 @@ export default function WorkspacePage() {
                                     className="flex-1 accent-[var(--accent)]"
                                 />
                                 <span className="text-sm text-[var(--muted)]">Hard</span>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                            <div className="flex items-center justify-between text-[var(--body)]">
+                                <label htmlFor="numQuestions">Questions per set:</label>
+                                <span className="text-sm text-[var(--muted)]">
+                                    {numQuestions} question{numQuestions !== 1 ? "s" : ""}
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <span className="text-sm text-[var(--muted)]">1</span>
+                                <input
+                                    id="numQuestions"
+                                    type="range"
+                                    min={1}
+                                    max={10}
+                                    step={1}
+                                    value={numQuestions}
+                                    onChange={(e) => setNumQuestions(Number(e.target.value))}
+                                    className="flex-1 accent-[var(--accent)]"
+                                />
+                                <span className="text-sm text-[var(--muted)]">10</span>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                            <div className="flex items-center justify-between text-[var(--body)]">
+                                <label htmlFor="passPercent">Correct answers needed to move on:</label>
+                                <span className="text-sm text-[var(--muted)]">{passPercent}%</span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <span className="text-sm text-[var(--muted)]">0%</span>
+                                <input
+                                    id="passPercent"
+                                    type="range"
+                                    min={0}
+                                    max={100}
+                                    step={5}
+                                    value={passPercent}
+                                    onChange={(e) => setPassPercent(Number(e.target.value))}
+                                    className="flex-1 accent-[var(--accent)]"
+                                />
+                                <span className="text-sm text-[var(--muted)]">100%</span>
                             </div>
                         </div>
 

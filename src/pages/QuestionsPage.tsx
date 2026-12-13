@@ -4,7 +4,7 @@ import { practiceQuestions } from "../data/practiceQuestions";
 import Character from "../components/Character";
 import { useTyping } from "../hooks/useTyping";
 import { getTarget, getBlankFlags } from "../lib/passageUtils";
-import { getSavedPassages } from "../lib/passageStorage";
+import { getSavedPassages, saveAnswers } from "../lib/passageStorage";
 import ThemePicker from "../components/ThemePicker";
 import type { PassageLocationState, QuestionsLocationState } from "../types";
 
@@ -24,33 +24,68 @@ export default function QuestionsPage() {
     const currentIndex = bookletPassages.findIndex((p) => p.id === passageId);
     const thisPassage = currentIndex >= 0 ? bookletPassages[currentIndex] : undefined;
     const nextPassage = currentIndex >= 0 ? bookletPassages[currentIndex + 1] : undefined;
+    // Sections made together as one passage share a sessionId; a one-section passage has none
+    const nextInSamePassage = Boolean(thisPassage?.sessionId && nextPassage?.sessionId === thisPassage.sessionId);
+    // Share of questions needed to move on, chosen when the passage was created (older ones: none)
+    const passPercent = thisPassage?.request?.passPercent ?? 0;
 
-    const [index, setIndex] = useState(0);
-    const [selected, setSelected] = useState<string | null>(null);
-    const [score, setScore] = useState(0);
+    // The user's saved choices for these questions (null = not answered yet), if they match this set
+    const savedQuestions = thisPassage?.passage.questions;
+    const sameQuestions =
+        savedQuestions?.length === questions.length && savedQuestions.every((q, i) => q.question === questions[i].question);
+    const savedAnswers = sameQuestions && thisPassage?.answers?.length === questions.length ? thisPassage.answers : undefined;
+    const noAnswers = () => questions.map((): string | null => null);
+
+    const [answers, setAnswers] = useState<(string | null)[]>(() => savedAnswers ?? noAnswers());
+    // Questions answered on an earlier visit: shown as they were answered, to click through
+    const [answeredBefore, setAnsweredBefore] = useState(
+        () => new Set(answers.flatMap((a, i) => (a === null ? [] : [i]))),
+    );
+    // Start at the first unanswered question, or at the beginning if the whole set was done before
+    const [index, setIndex] = useState(() => Math.max(0, answers.indexOf(null)));
     const [finished, setFinished] = useState(false);
     const [focused, setFocused] = useState(false);
     const typingRef = useRef<HTMLDivElement>(null);
 
     const current = questions[index];
+    const selected = answers[index];
     const isLast = index === questions.length - 1;
+    const isReviewing = answeredBefore.has(index);
+    const alreadyDone = answeredBefore.size === questions.length;
     const answeredWrong = selected !== null && selected !== current.answer;
+    const score = answers.filter((a, i) => a === questions[i].answer).length;
 
     // The explanation sentence as plain text, plus which characters are hidden as blanks
     const explanation = useMemo(() => getTarget(current.explanation), [current]);
     const isBlank = useMemo(() => getBlankFlags(current.explanation), [current]);
-    const { typed, isComplete, handleKeyDown, reset } = useTyping(answeredWrong ? explanation : "");
+    // A wrong answer is retyped only when it is first made, not when looking back at it
+    const mustType = answeredWrong && !isReviewing;
+    const { typed, isComplete, handleKeyDown, reset } = useTyping(mustType ? explanation : "");
 
     // Put the cursor in the typing box as soon as it appears
     useEffect(() => {
-        if (answeredWrong) typingRef.current?.focus();
-    }, [answeredWrong]);
+        if (mustType) typingRef.current?.focus();
+    }, [mustType]);
 
-    const canGoNext = selected !== null && (!answeredWrong || isComplete);
+    const canGoNext = selected !== null && (!mustType || isComplete);
+
+    // Once the Next button appears, scroll down to it in case a long question pushed it off screen
+    const nextRowRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (canGoNext) nextRowRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, [canGoNext]);
+
+    // Each new question starts at the top of the page
+    useEffect(() => {
+        window.scrollTo({ top: 0 });
+    }, [index]);
+    // Whether the final score is high enough to move on (compared without rounding)
+    const passed = score * 100 >= passPercent * questions.length;
 
     function handleChoice(choice: string) {
-        setSelected(choice);
-        if (choice === current.answer) setScore((s) => s + 1);
+        const next = answers.map((a, i) => (i === index ? choice : a));
+        setAnswers(next);
+        if (bookletId && thisPassage) saveAnswers(bookletId, thisPassage.id, next);
     }
 
     function handleNext() {
@@ -59,15 +94,14 @@ export default function QuestionsPage() {
             setFinished(true);
         } else {
             setIndex((i) => i + 1);
-            setSelected(null);
         }
     }
 
     function handleRestart() {
         reset();
+        setAnswers(noAnswers());
+        setAnsweredBefore(new Set());
         setIndex(0);
-        setSelected(null);
-        setScore(0);
         setFinished(false);
     }
 
@@ -78,12 +112,21 @@ export default function QuestionsPage() {
             handleRestart();
             return;
         }
+        // Clear the old answers now, so if new questions can't be made the old ones start fresh
+        if (bookletId) saveAnswers(bookletId, thisPassage.id, undefined);
         const passageState: PassageLocationState = {
             passage: thisPassage.passage,
             bookletId,
             passageId: thisPassage.id,
             newQuestions: true,
         };
+        navigate("/passage", { state: passageState });
+    }
+
+    // Opens this passage again to retype, keeping its current questions
+    function handleBackToPassage() {
+        if (!thisPassage) return;
+        const passageState: PassageLocationState = { passage: thisPassage.passage, bookletId, passageId: thisPassage.id };
         navigate("/passage", { state: passageState });
     }
 
@@ -105,13 +148,31 @@ export default function QuestionsPage() {
 
     return (
         <main className="relative z-10 flex min-h-screen flex-col items-center gap-8 px-6 py-16 text-center text-[var(--body)]">
-            <div className="fixed top-4 left-4 z-20 flex items-center gap-3">
-                <Link
-                    to="/"
-                    className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
-                >
-                    Back to home
-                </Link>
+            <div className="fixed top-4 left-4 z-20 flex flex-col items-start gap-2">
+                {thisPassage && (
+                    <button
+                        onClick={handleBackToPassage}
+                        className="rounded-[var(--radius)] bg-[var(--btn)] px-3 py-1.5 text-sm text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
+                    >
+                        &larr; Back to passage
+                    </button>
+                )}
+                {bookletId ? (
+                    <Link
+                        to={`/booklet/${bookletId}`}
+                        className="rounded-[var(--radius)] bg-[var(--btn)] px-3 py-1.5 text-sm text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
+                    >
+                        &larr; Back to booklet
+                    </Link>
+                ) : (
+                    // The sample questions have no passage or booklet to go back to
+                    <Link
+                        to="/"
+                        className="rounded-[var(--radius)] bg-[var(--btn)] px-3 py-1.5 text-sm text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
+                    >
+                        &larr; Back to home
+                    </Link>
+                )}
             </div>
             <div className="fixed top-4 right-4 z-20">
                 <ThemePicker />
@@ -131,16 +192,26 @@ export default function QuestionsPage() {
                         >
                             Try again
                         </button>
-                        {nextPassage && (
+                        {nextPassage && passed && (
                             <button
                                 onClick={handleNextPassage}
                                 className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
                             >
-                                Next
+                                {nextInSamePassage ? "Next" : "Next passage"}
                             </button>
                         )}
                     </div>
-                    {!nextPassage && <p className="text-2xl font-semibold text-[var(--text)]">All done!</p>}
+                    {!passed && (
+                        <p className="text-2xl font-semibold text-[var(--text)]">
+                            Answer {passPercent}% correct or above to move on.
+                        </p>
+                    )}
+                    {passed && !nextPassage && (
+                        <p className="text-2xl font-semibold text-[var(--text)]">All done with this booklet!</p>
+                    )}
+                    {passed && nextPassage && !nextInSamePassage && (
+                        <p className="text-2xl font-semibold text-[var(--text)]">All done with this passage!</p>
+                    )}
                 </>
             ) : (
                 <>
@@ -148,7 +219,17 @@ export default function QuestionsPage() {
                         Question {index + 1} of {questions.length}
                     </p>
 
-                    <p className="text-2xl font-semibold text-[var(--text)]">{current.question}</p>
+                    {/* Keeps the AI's line breaks. Questions with several lines are usually code, so they are
+                        left-aligned in a code font, where every character is the same width and indents line up */}
+                    <p
+                        className={`whitespace-pre-wrap text-[var(--text)] ${
+                            current.question.includes("\n")
+                                ? "w-full max-w-xl text-left font-mono text-xl"
+                                : "text-2xl font-semibold"
+                        }`}
+                    >
+                        {current.question}
+                    </p>
 
                     {answeredWrong && (
                         <div className="flex w-full max-w-xl flex-col gap-3">
@@ -156,6 +237,12 @@ export default function QuestionsPage() {
                                 <p className="mb-3 text-lg font-semibold text-[var(--text)]">
                                     Correct answer: {current.answer}
                                 </p>
+                                {isReviewing ? (
+                                    // Already retyped on an earlier visit, so just show it
+                                    <p className="text-[length:var(--passage-size)] leading-[var(--passage-lh)] whitespace-pre-wrap text-[var(--body)]">
+                                        {explanation}
+                                    </p>
+                                ) : (
                                 <div
                                     ref={typingRef}
                                     tabIndex={0}
@@ -174,8 +261,9 @@ export default function QuestionsPage() {
                                         />
                                     ))}
                                 </div>
+                                )}
                             </div>
-                            {!isComplete && (
+                            {mustType && !isComplete && (
                                 <p className="text-[var(--muted)]">
                                     {focused
                                         ? "Type the sentence above to continue"
@@ -198,22 +286,50 @@ export default function QuestionsPage() {
                         ))}
                     </div>
 
-                    {selected === null && (
+                    {(selected === null || isReviewing) && (
                         <button
-                            onClick={() => setSelected(DONT_KNOW)}
-                            className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
+                            onClick={() => handleChoice(DONT_KNOW)}
+                            disabled={selected !== null}
+                            className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] enabled:hover:bg-[var(--btn-hover)] disabled:opacity-40"
                         >
                             I don't know
                         </button>
                     )}
 
-                    {canGoNext && (
-                        <button
-                            onClick={handleNext}
-                            className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
-                        >
-                            {isLast ? "See results" : "Next"}
-                        </button>
+                    {alreadyDone && (
+                        <div className="flex items-center gap-4">
+                            <p className="text-[var(--muted)]">You've already done these questions. Generate new ones?</p>
+                            <button
+                                onClick={handleTryAgain}
+                                className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
+                            >
+                                Regenerate
+                            </button>
+                        </div>
+                    )}
+
+                    {selected !== null && (
+                        <div ref={nextRowRef} className="flex items-center gap-4">
+                            <p
+                                className={`py-2 text-lg font-semibold ${
+                                    selected === DONT_KNOW
+                                        ? "text-[var(--text)]"
+                                        : answeredWrong
+                                          ? "text-[var(--wrong)]"
+                                          : "text-[var(--correct-choice)]"
+                                }`}
+                            >
+                                {selected === DONT_KNOW ? "That's alright!" : answeredWrong ? "Incorrect." : "Correct!"}
+                            </p>
+                            {canGoNext && (
+                                <button
+                                    onClick={handleNext}
+                                    className="rounded-[var(--radius)] bg-[var(--btn)] px-4 py-2 text-[var(--on-btn)] hover:bg-[var(--btn-hover)]"
+                                >
+                                    {isLast ? "See results" : "Next"}
+                                </button>
+                            )}
+                        </div>
                     )}
                 </>
             )}
