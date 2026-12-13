@@ -34,6 +34,7 @@ export interface SavedPassage {
     sessionId?: string; // groups passages in one multi-section batch
     sectionIndex?: number; // 0-based position within session
     sectionCount?: number; // total sections in session
+    answers?: (string | null)[]; // the user's choice for each practice question, saved as they answer
     completedAt?: number; // Date.now() when both typing and quiz are done
 }
 

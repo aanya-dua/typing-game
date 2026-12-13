@@ -92,7 +92,8 @@ export default function PassagePage() {
     );
 
     const { typed, isComplete, elapsedMs, handleKeyDown: typingKeyDown, reset } = useTyping(target, handleComplete, typable);
-    const activeBlank = isReview || isComplete ? null : getActiveBlank(blanks, target, typed);
+    // In a review round the cursor only stops on the blanks being retyped, so hints work there too
+    const activeBlank = isComplete ? null : getActiveBlank(blanks, target, typed);
 
     // Compute which character positions have hint letters revealed
     const hintRevealed = useMemo(() => {
@@ -130,15 +131,23 @@ export default function PassagePage() {
         typingRef.current?.focus();
     }
 
+    // Runs at the end of every round. Blanks that got a hint or the answer, or were finished with
+    // any wrong character, go into another review round, until every blank is typed cleanly.
     function handleComplete(finalTyped: string, finalElapsedMs: number) {
-        if (isReview || !passage) return;
+        if (!segments) return;
         const missed = new Set(Object.keys(blankHelp).map(Number));
+        for (const b of blanks) {
+            if (finalTyped.slice(b.start, b.end) !== target.slice(b.start, b.end)) missed.add(b.index);
+        }
         if (missed.size === 0) return;
-        setFirstRoundStats({
-            accuracy: getAccuracy(target, finalTyped),
-            wpm: getWpm(getCorrectCount(target, finalTyped), finalElapsedMs),
-        });
-        setReview(getMissedSentences(passage.segments, missed));
+        // The results screen shows the first (full) round's stats, not a review round's
+        if (!isReview) {
+            setFirstRoundStats({
+                accuracy: getAccuracy(target, finalTyped),
+                wpm: getWpm(getCorrectCount(target, finalTyped), finalElapsedMs),
+            });
+        }
+        setReview(getMissedSentences(segments, missed));
         setBlankHelp({});
         reset();
     }
@@ -204,7 +213,7 @@ export default function PassagePage() {
                 <button
                     onClick={goToQuestions}
                     disabled={questionsStatus === "loading"}
-                    className="rounded-[var(--radius)] bg-[var(--btn)] px-2.5 py-1 text-xs text-[var(--on-btn)] hover:bg-[var(--btn-hover)] disabled:opacity-40"
+                    className="rounded-[var(--radius)] bg-[var(--btn)] px-3 py-1.5 text-sm text-[var(--on-btn)] hover:bg-[var(--btn-hover)] disabled:opacity-40"
                 >
                     {questionsStatus === "loading" ? "Generating new questions..." : "Skip to practice questions"}
                 </button>
@@ -220,13 +229,13 @@ export default function PassagePage() {
 
             {isReview && (
                 <p className="text-center text-lg text-[var(--body)]">
-                    Review: retype the blanks you needed help with
+                    Review: retype the blanks you missed or needed help with
                 </p>
             )}
 
             {/* Hint label above the passage — always takes space to prevent layout shift */}
             <div className="flex w-full max-w-7xl justify-end -mb-4">
-                <p className={`text-sm transition-opacity duration-300 ${activeBlank && !isReview ? "text-[var(--muted)] animate-pulse" : "text-transparent"}`}>
+                <p className={`text-sm transition-opacity duration-300 ${activeBlank ? "text-[var(--muted)] animate-pulse" : "text-transparent"}`}>
                     Press Tab for hint
                 </p>
             </div>
