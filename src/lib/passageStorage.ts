@@ -68,6 +68,16 @@ export function saveNewQuestions(bookletId: string, passageId: string, questions
     );
 }
 
+// Marks a passage as completed (both typing and quiz done)
+export function markPassageCompleted(bookletId: string, passageId: string): void {
+    writeSavedPassages(
+        bookletId,
+        getSavedPassages(bookletId).map((p) =>
+            p.id === passageId ? { ...p, completedAt: p.completedAt ?? Date.now() } : p,
+        ),
+    );
+}
+
 // ---- Passages being generated in the background ----
 // Kept outside any page, so generating keeps going if the user opens another passage meanwhile.
 

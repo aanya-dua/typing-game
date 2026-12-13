@@ -310,7 +310,10 @@ export default function WorkspacePage() {
                             >
                                 x
                             </button>
-                            <p className="text-lg font-semibold text-[var(--text)]">{group.passage.name}</p>
+                            <div className="flex items-center gap-2">
+                                {group.passage.completedAt && <span className="text-[var(--accent)]" title="Completed">&#10003;</span>}
+                                <p className="text-lg font-semibold text-[var(--text)]">{group.passage.name}</p>
+                            </div>
                             <p className="text-sm text-[var(--faint)]">
                                 {group.passage.size} - {new Date(group.passage.createdAt).toLocaleDateString()}
                             </p>
@@ -321,7 +324,7 @@ export default function WorkspacePage() {
                                 <div>
                                     <p className="text-lg font-semibold text-[var(--text)]">{group.passages[0].name}</p>
                                     <p className="text-sm text-[var(--faint)]">
-                                        {group.passages.length} sections · {group.passages[0].size} - {new Date(group.passages[0].createdAt).toLocaleDateString()}
+                                        {group.passages.filter((p) => p.completedAt).length}/{group.passages.length} sections done · {group.passages[0].size} - {new Date(group.passages[0].createdAt).toLocaleDateString()}
                                     </p>
                                 </div>
                                 <button
@@ -339,9 +342,12 @@ export default function WorkspacePage() {
                                         onClick={() => openPassage(p)}
                                         className="cursor-pointer rounded-[var(--radius)] bg-[var(--surface)] px-5 py-3 transition-colors duration-150 hover:brightness-95"
                                     >
-                                        <p className="text-sm font-medium text-[var(--text)]">
-                                            Section {(p.sectionIndex ?? 0) + 1}: {p.name}
-                                        </p>
+                                        <div className="flex items-center gap-2">
+                                            {p.completedAt && <span className="text-[var(--accent)]" title="Completed">&#10003;</span>}
+                                            <p className="text-sm font-medium text-[var(--text)]">
+                                                Section {(p.sectionIndex ?? 0) + 1}: {p.name}
+                                            </p>
+                                        </div>
                                     </div>
                                 ))}
                             </div>

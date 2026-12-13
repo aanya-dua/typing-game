@@ -34,6 +34,7 @@ export interface SavedPassage {
     sessionId?: string; // groups passages in one multi-section batch
     sectionIndex?: number; // 0-based position within session
     sectionCount?: number; // total sections in session
+    completedAt?: number; // Date.now() when both typing and quiz are done
 }
 
 // what the booklet page hands to /passage
