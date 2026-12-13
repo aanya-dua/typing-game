@@ -276,7 +276,7 @@ function convert(raw: RawResult, sourceText: string, minQuestions: number, maxQu
         }
     }
 
-    const questions = convertQuestions(raw.questions, sourceText, minQuestions, concepts?.length);
+    const questions = convertQuestions(raw.questions, sourceText, minQuestions, maxQuestions, concepts?.length);
     const topic = (toPlainKeyboard(raw.topic) || "Study passage").slice(0, 40);
 
     const passage: Passage = { topic, segments, questions };
@@ -286,14 +286,10 @@ function convert(raw: RawResult, sourceText: string, minQuestions: number, maxQu
 
 // Checks the model's questions and keeps the first maxQuestions valid ones
 function convertQuestions(
-
     rawQuestions: RawQuestion[],
-
     sourceText: string,
-
     minRequired: number,
     maxQuestions: number,
-,
     conceptCount?: number,
 ): PracticeQuestion[] {
     if (!Array.isArray(rawQuestions)) throw new Error("Model returned the wrong shape");
